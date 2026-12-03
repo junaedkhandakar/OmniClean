@@ -1,0 +1,2433 @@
+{
+    "Version":  "1.0",
+    "Source":  "https://github.com/Raphire/Win11Debloat",
+    "Categories":  [
+                       {
+                           "id":  "privacy",
+                           "name":  "Privacy \u0026 Suggested Content"
+                       },
+                       {
+                           "id":  "apps",
+                           "name":  "App Removal"
+                       },
+                       {
+                           "id":  "ai",
+                           "name":  "AI \u0026 Copilot"
+                       },
+                       {
+                           "id":  "start_menu",
+                           "name":  "Start Menu \u0026 Search"
+                       },
+                       {
+                           "id":  "taskbar",
+                           "name":  "Taskbar"
+                       },
+                       {
+                           "id":  "explorer",
+                           "name":  "File Explorer"
+                       },
+                       {
+                           "id":  "appearance",
+                           "name":  "Appearance"
+                       },
+                       {
+                           "id":  "system",
+                           "name":  "System"
+                       },
+                       {
+                           "id":  "gaming",
+                           "name":  "Gaming"
+                       },
+                       {
+                           "id":  "multitasking",
+                           "name":  "Multi-tasking"
+                       },
+                       {
+                           "id":  "windows_update",
+                           "name":  "Windows Update"
+                       },
+                       {
+                           "id":  "other",
+                           "name":  "Other"
+                       }
+                   ],
+    "Features":  [
+                     {
+                         "id":  "disable_telemetry",
+                         "featureId":  "DisableTelemetry",
+                         "label":  "Disable Telemetry \u0026 Activity Tracking",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Telemetry.reg",
+                         "undoRegFile":  "Enable_Telemetry.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_notifications",
+                         "featureId":  "DisableNotifications",
+                         "label":  "Disable Notifications",
+                         "category":  "system",
+                         "regFile":  "Disable_Notifications.reg",
+                         "undoRegFile":  "Enable_Notifications.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_location_services",
+                         "featureId":  "DisableLocationServices",
+                         "label":  "Disable Location Services",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Location_Services.reg",
+                         "undoRegFile":  "Enable_Location_Services.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_find_my_device",
+                         "featureId":  "DisableFindMyDevice",
+                         "label":  "Disable Find My Device",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Find_My_Device.reg",
+                         "undoRegFile":  "Enable_Find_My_Device.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_lockscreen_tips",
+                         "featureId":  "DisableLockscreenTips",
+                         "label":  "Disable Lock Screen Tips",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Lockscreen_Tips.reg",
+                         "undoRegFile":  "Enable_Lockscreen_Tips.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "enable_desktop_spotlight",
+                         "featureId":  "EnableDesktopSpotlight",
+                         "label":  "E na bl eD es kt op Sp ot li gh t",
+                         "category":  "appearance",
+                         "regFile":  "Enable_Desktop_Spotlight.reg",
+                         "undoRegFile":  "",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_desktop_spotlight",
+                         "featureId":  "DisableDesktopSpotlight",
+                         "label":  "D is ab le De sk to pS po tl ig ht",
+                         "category":  "appearance",
+                         "regFile":  "Disable_Desktop_Spotlight.reg",
+                         "undoRegFile":  "Enable_Desktop_Spotlight.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "hide_desktop_spotlight_icon",
+                         "featureId":  "HideDesktopSpotlightIcon",
+                         "label":  "H id eD es kt op Sp ot li gh tI co n",
+                         "category":  "appearance",
+                         "regFile":  "Hide_Desktop_Spotlight_Icon.reg",
+                         "undoRegFile":  "Show_Desktop_Spotlight_Icon.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_edge_ads",
+                         "featureId":  "DisableEdgeAds",
+                         "label":  "Disable Edge Ads \u0026 Suggestions",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Edge_Ads_And_Suggestions.reg",
+                         "undoRegFile":  "Enable_Edge_Ads_And_Suggestions.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_copilot",
+                         "featureId":  "DisableCopilot",
+                         "label":  "Disable Copilot",
+                         "category":  "other",
+                         "regFile":  "Disable_Copilot.reg",
+                         "undoRegFile":  "Enable_Copilot.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_recall",
+                         "featureId":  "DisableRecall",
+                         "label":  "Disable AI Recall",
+                         "category":  "other",
+                         "regFile":  "Disable_AI_Recall.reg",
+                         "undoRegFile":  "Enable_AI_Recall.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_aisvc_auto_start",
+                         "featureId":  "DisableAISvcAutoStart",
+                         "label":  "Disable AI Service Auto-Start",
+                         "category":  "other",
+                         "regFile":  "Disable_AI_Service_Auto_Start.reg",
+                         "undoRegFile":  "Enable_AI_Service_Auto_Start.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_dvr",
+                         "featureId":  "DisableDVR",
+                         "label":  "Disable DVR (Game Bar Recording)",
+                         "category":  "gaming",
+                         "regFile":  "Disable_DVR.reg",
+                         "undoRegFile":  "Enable_DVR.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_start_recommended",
+                         "featureId":  "DisableStartRecommended",
+                         "label":  "Disable \"Recommended\" in Start Menu",
+                         "category":  "start_menu",
+                         "regFile":  "Disable_Start_Recommended.reg",
+                         "undoRegFile":  "Enable_Start_Recommended.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_start_all_apps",
+                         "featureId":  "DisableStartAllApps",
+                         "label":  "Disable All Apps List in Start Menu",
+                         "category":  "start_menu",
+                         "regFile":  "Disable_Start_All_Apps.reg",
+                         "undoRegFile":  "Enable_Start_All_Apps.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  26200,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_start_phone_link",
+                         "featureId":  "DisableStartPhoneLink",
+                         "label":  "Disable Phone Link in Start Menu",
+                         "category":  "start_menu",
+                         "regFile":  "Disable_Phone_Link_In_Start.reg",
+                         "undoRegFile":  "Enable_Phone_Link_In_Start.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_bing",
+                         "featureId":  "DisableBing",
+                         "label":  "Disable Bing Web Search in Start Menu",
+                         "category":  "start_menu",
+                         "regFile":  "Disable_Bing_Cortana_In_Search.reg",
+                         "undoRegFile":  "Enable_Bing_Cortana_In_Search.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_settings365_ads",
+                         "featureId":  "DisableSettings365Ads",
+                         "label":  "Disable Ads in Settings",
+                         "category":  "privacy",
+                         "regFile":  "Disable_Settings_365_Ads.reg",
+                         "undoRegFile":  "Enable_Settings_365_Ads.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_edge_ai",
+                         "featureId":  "DisableEdgeAI",
+                         "label":  "Disable Edge AI Features",
+                         "category":  "other",
+                         "regFile":  "Disable_Edge_AI_Features.reg",
+                         "undoRegFile":  "Enable_Edge_AI_Features.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_chrome_ai",
+                         "featureId":  "DisableChromeAI",
+                         "label":  "Disable Chrome AI Features",
+                         "category":  "other",
+                         "regFile":  "Disable_Chrome_AI_Features.reg",
+                         "undoRegFile":  "Enable_Chrome_AI_Features.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_paint_ai",
+                         "featureId":  "DisablePaintAI",
+                         "label":  "Disable Paint AI Features",
+                         "category":  "other",
+                         "regFile":  "Disable_Paint_AI_Features.reg",
+                         "undoRegFile":  "Enable_Paint_AI_Features.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_notepad_ai",
+                         "featureId":  "DisableNotepadAI",
+                         "label":  "Disable Notepad AI Features",
+                         "category":  "other",
+                         "regFile":  "Disable_Notepad_AI_Features.reg",
+                         "undoRegFile":  "Enable_Notepad_AI_Features.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22621,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_window_snapping",
+                         "featureId":  "DisableWindowSnapping",
+                         "label":  "Disable Window Snapping",
+                         "category":  "multitasking",
+                         "regFile":  "Disable_Window_Snapping.reg",
+                         "undoRegFile":  "Enable_Window_Snapping.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_snap_assist",
+                         "featureId":  "DisableSnapAssist",
+                         "label":  "Disable Snap Assist",
+                         "category":  "multitasking",
+                         "regFile":  "Disable_Snap_Assist.reg",
+                         "undoRegFile":  "Enable_Snap_Assist.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_snap_layouts",
+                         "featureId":  "DisableSnapLayouts",
+                         "label":  "Disable Snap Layouts",
+                         "category":  "multitasking",
+                         "regFile":  "Disable_Snap_Layouts.reg",
+                         "undoRegFile":  "Enable_Snap_Layouts.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "hide_tabs_in_alt_tab",
+                         "featureId":  "HideTabsInAltTab",
+                         "label":  "Hide Tabs in Alt+Tab",
+                         "category":  "multitasking",
+                         "regFile":  "Hide_Tabs_In_Alt_Tab.reg",
+                         "undoRegFile":  "",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "show3_tabs_in_alt_tab",
+                         "featureId":  "Show3TabsInAltTab",
+                         "label":  "S ho w3 Ta bs In Al tT ab",
+                         "category":  "multitasking",
+                         "regFile":  "Show_3_Tabs_In_Alt_Tab.reg",
+                         "undoRegFile":  "",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "show5_tabs_in_alt_tab",
+                         "featureId":  "Show5TabsInAltTab",
+                         "label":  "S ho w5 Ta bs In Al tT ab",
+                         "category":  "multitasking",
+                         "regFile":  "Show_5_Tabs_In_Alt_Tab.reg",
+                         "undoRegFile":  "",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "show20_tabs_in_alt_tab",
+                         "featureId":  "Show20TabsInAltTab",
+                         "label":  "S ho w20 Ta bs In Al tT ab",
+                         "category":  "multitasking",
+                         "regFile":  "Show_20_Tabs_In_Alt_Tab.reg",
+                         "undoRegFile":  "",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_storage_sense",
+                         "featureId":  "DisableStorageSense",
+                         "label":  "Disable Storage Sense",
+                         "category":  "system",
+                         "regFile":  "Disable_Storage_Sense.reg",
+                         "undoRegFile":  "Enable_Storage_Sense.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_startup_delay",
+                         "featureId":  "DisableStartupDelay",
+                         "label":  "Disable Startup Delay",
+                         "category":  "system",
+                         "regFile":  "Disable_Startup_Delay.reg",
+                         "undoRegFile":  "Enable_Startup_Delay.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_fast_startup",
+                         "featureId":  "DisableFastStartup",
+                         "label":  "Disable Fast Startup",
+                         "category":  "system",
+                         "regFile":  "Disable_Fast_Startup.reg",
+                         "undoRegFile":  "Enable_Fast_Startup.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_bitlocker_auto_encryption",
+                         "featureId":  "DisableBitlockerAutoEncryption",
+                         "label":  "Disable BitLocker Auto-Encryption",
+                         "category":  "system",
+                         "regFile":  "Disable_Bitlocker_Auto_Encryption.reg",
+                         "undoRegFile":  "Enable_Bitlocker_Auto_Encryption.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_modern_standby_networking",
+                         "featureId":  "DisableModernStandbyNetworking",
+                         "label":  "Disable Modern Standby Networking",
+                         "category":  "system",
+                         "regFile":  "Disable_Modern_Standby_Networking.reg",
+                         "undoRegFile":  "Enable_Modern_Standby_Networking.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  22000,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_update_asap",
+                         "featureId":  "DisableUpdateASAP",
+                         "label":  "Disable \"Get Updates As Soon As Possible\"",
+                         "category":  "windows_update",
+                         "regFile":  "Disable_Update_ASAP.reg",
+                         "undoRegFile":  "Enable_Update_ASAP.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "prevent_update_auto_reboot",
+                         "featureId":  "PreventUpdateAutoReboot",
+                         "label":  "Prevent Automatic Restart During Updates",
+                         "category":  "windows_update",
+                         "regFile":  "Prevent_Auto_Reboot.reg",
+                         "undoRegFile":  "Allow_Auto_Reboot.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_driver_updates",
+                         "featureId":  "DisableDriverUpdates",
+                         "label":  "Disable Windows Driver Updates",
+                         "category":  "windows_update",
+                         "regFile":  "Disable_Driver_Updates.reg",
+                         "undoRegFile":  "Enable_Driver_Updates.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_delivery_optimization",
+                         "featureId":  "DisableDeliveryOptimization",
+                         "label":  "Disable Delivery Optimization (P2P)",
+                         "category":  "windows_update",
+                         "regFile":  "Disable_Delivery_Optimization.reg",
+                         "undoRegFile":  "Enable_Delivery_Optimization.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     },
+                     {
+                         "id":  "disable_device_auto_app_download",
+                         "featureId":  "DisableDeviceAutoAppDownload",
+                         "label":  "Disable Automatic App Download from Store",
+                         "category":  "windows_update",
+                         "regFile":  "Disable_Device_Auto_App_Download.reg",
+                         "undoRegFile":  "Enable_Device_Auto_App_Download.reg",
+                         "requiresAdmin":  true,
+                         "minBuild":  0,
+                         "maxBuild":  0
+                     }
+                 ],
+    "Apps":  [
+                 {
+                     "id":  "Clipchamp.Clipchamp",
+                     "appIds":  [
+                                    "Clipchamp.Clipchamp"
+                                ],
+                     "label":  "Clipchamp",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Clipchamp",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.3DBuilder",
+                     "appIds":  [
+                                    "Microsoft.3DBuilder"
+                                ],
+                     "label":  "3D Builder",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.549981C3F5F10",
+                     "appIds":  [
+                                    "Microsoft.549981C3F5F10"
+                                ],
+                     "label":  "Cortana",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingFinance",
+                     "appIds":  [
+                                    "Microsoft.BingFinance"
+                                ],
+                     "label":  "Microsoft Money",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingFoodAndDrink",
+                     "appIds":  [
+                                    "Microsoft.BingFoodAndDrink"
+                                ],
+                     "label":  "Microsoft Food \u0026 Drink",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingHealthAndFitness",
+                     "appIds":  [
+                                    "Microsoft.BingHealthAndFitness"
+                                ],
+                     "label":  "Microsoft Health \u0026 Fitness",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingNews",
+                     "appIds":  [
+                                    "Microsoft.BingNews"
+                                ],
+                     "label":  "Microsoft News",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingSports",
+                     "appIds":  [
+                                    "Microsoft.BingSports"
+                                ],
+                     "label":  "Microsoft Sports",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingTranslator",
+                     "appIds":  [
+                                    "Microsoft.BingTranslator"
+                                ],
+                     "label":  "Bing Translator",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingTravel",
+                     "appIds":  [
+                                    "Microsoft.BingTravel"
+                                ],
+                     "label":  "Microsoft Travel",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.BingWeather",
+                     "appIds":  [
+                                    "Microsoft.BingWeather"
+                                ],
+                     "label":  "Microsoft Weather",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "XP9CXNGPPJ97XX",
+                     "appIds":  [
+                                    "XP9CXNGPPJ97XX"
+                                ],
+                     "label":  "Microsoft Copilot (preview)",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "WinGet",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Microsoft.Windows.AIHub",
+                     "appIds":  [
+                                    "Microsoft.Windows.AIHub"
+                                ],
+                     "label":  "Microsoft AI Hub",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft.Windows",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.PCManager",
+                     "appIds":  [
+                                    "Microsoft.PCManager",
+                                    "Microsoft.MicrosoftPCManager"
+                                ],
+                     "label":  "PC Manager",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Getstarted",
+                     "appIds":  [
+                                    "Microsoft.Getstarted"
+                                ],
+                     "label":  "Microsoft Tips",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Messaging",
+                     "appIds":  [
+                                    "Microsoft.Messaging"
+                                ],
+                     "label":  "Microsoft Messaging",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Microsoft3DViewer",
+                     "appIds":  [
+                                    "Microsoft.Microsoft3DViewer"
+                                ],
+                     "label":  "3D Viewer",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MicrosoftJournal",
+                     "appIds":  [
+                                    "Microsoft.MicrosoftJournal"
+                                ],
+                     "label":  "Microsoft Journal",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MicrosoftOfficeHub",
+                     "appIds":  [
+                                    "Microsoft.MicrosoftOfficeHub"
+                                ],
+                     "label":  "Microsoft Office Hub",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MicrosoftPowerBIForWindows",
+                     "appIds":  [
+                                    "Microsoft.MicrosoftPowerBIForWindows"
+                                ],
+                     "label":  "Microsoft Power BI For Windows",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MicrosoftSolitaireCollection",
+                     "appIds":  [
+                                    "Microsoft.MicrosoftSolitaireCollection"
+                                ],
+                     "label":  "Microsoft Solitaire Collection",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MicrosoftStickyNotes",
+                     "appIds":  [
+                                    "Microsoft.MicrosoftStickyNotes"
+                                ],
+                     "label":  "Sticky Notes",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MixedReality.Portal",
+                     "appIds":  [
+                                    "Microsoft.MixedReality.Portal"
+                                ],
+                     "label":  "Mixed Reality Portal",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft.MixedReality",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.NetworkSpeedTest",
+                     "appIds":  [
+                                    "Microsoft.NetworkSpeedTest"
+                                ],
+                     "label":  "Network Speed Test",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Office.OneNote",
+                     "appIds":  [
+                                    "Microsoft.Office.OneNote"
+                                ],
+                     "label":  "OneNote (Office)",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft.Office",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Office.Sway",
+                     "appIds":  [
+                                    "Microsoft.Office.Sway"
+                                ],
+                     "label":  "Sway",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft.Office",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.OneConnect",
+                     "appIds":  [
+                                    "Microsoft.OneConnect"
+                                ],
+                     "label":  "Microsoft 365 Connect",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Print3D",
+                     "appIds":  [
+                                    "Microsoft.Print3D"
+                                ],
+                     "label":  "Print 3D",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.PowerAutomateDesktop",
+                     "appIds":  [
+                                    "Microsoft.PowerAutomateDesktop"
+                                ],
+                     "label":  "Power Automate Desktop",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.SkypeApp",
+                     "appIds":  [
+                                    "Microsoft.SkypeApp"
+                                ],
+                     "label":  "Skype",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Todos",
+                     "appIds":  [
+                                    "Microsoft.Todos"
+                                ],
+                     "label":  "Microsoft To Do",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Windows.DevHome",
+                     "appIds":  [
+                                    "Microsoft.Windows.DevHome"
+                                ],
+                     "label":  "Dev Home",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft.Windows",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsAlarms",
+                     "appIds":  [
+                                    "Microsoft.WindowsAlarms"
+                                ],
+                     "label":  "Windows Alarms",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsFeedbackHub",
+                     "appIds":  [
+                                    "Microsoft.WindowsFeedbackHub"
+                                ],
+                     "label":  "Feedback Hub",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsMaps",
+                     "appIds":  [
+                                    "Microsoft.WindowsMaps"
+                                ],
+                     "label":  "Windows Maps",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsSoundRecorder",
+                     "appIds":  [
+                                    "Microsoft.WindowsSoundRecorder"
+                                ],
+                     "label":  "Windows Sound Recorder",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.XboxApp",
+                     "appIds":  [
+                                    "Microsoft.XboxApp"
+                                ],
+                     "label":  "Xbox App",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.ZuneVideo",
+                     "appIds":  [
+                                    "Microsoft.ZuneVideo"
+                                ],
+                     "label":  "Films \u0026 TV",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftCorporationII.MicrosoftFamily",
+                     "appIds":  [
+                                    "MicrosoftCorporationII.MicrosoftFamily"
+                                ],
+                     "label":  "Microsoft Family",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "MicrosoftCorporationII",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftCorporationII.QuickAssist",
+                     "appIds":  [
+                                    "MicrosoftCorporationII.QuickAssist"
+                                ],
+                     "label":  "Quick Assist",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "MicrosoftCorporationII",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftTeams",
+                     "appIds":  [
+                                    "MicrosoftTeams"
+                                ],
+                     "label":  "Microsoft Teams (personal)",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MSTeams",
+                     "appIds":  [
+                                    "MSTeams"
+                                ],
+                     "label":  "Microsoft Teams",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "ACGMediaPlayer",
+                     "appIds":  [
+                                    "ACGMediaPlayer"
+                                ],
+                     "label":  "ACG Media Player",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "ActiproSoftwareLLC",
+                     "appIds":  [
+                                    "ActiproSoftwareLLC"
+                                ],
+                     "label":  "Actipro Software LLC",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AdobeSystemsIncorporated.AdobePhotoshopExpress",
+                     "appIds":  [
+                                    "AdobeSystemsIncorporated.AdobePhotoshopExpress"
+                                ],
+                     "label":  "Adobe Photoshop Express",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "AdobeSystemsIncorporated",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Amazon.com.Amazon",
+                     "appIds":  [
+                                    "Amazon.com.Amazon"
+                                ],
+                     "label":  "Amazon",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Amazon.com",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AmazonVideo.PrimeVideo",
+                     "appIds":  [
+                                    "AmazonVideo.PrimeVideo"
+                                ],
+                     "label":  "Prime Video",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "AmazonVideo",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Asphalt8Airborne",
+                     "appIds":  [
+                                    "Asphalt8Airborne"
+                                ],
+                     "label":  "Asphalt8 Airborne",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AutodeskSketchBook",
+                     "appIds":  [
+                                    "AutodeskSketchBook"
+                                ],
+                     "label":  "Autodesk Sketch Book",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "CaesarsSlotsFreeCasino",
+                     "appIds":  [
+                                    "CaesarsSlotsFreeCasino"
+                                ],
+                     "label":  "Caesars Slots Free Casino",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "COOKINGFEVER",
+                     "appIds":  [
+                                    "COOKINGFEVER"
+                                ],
+                     "label":  "COOKINGFEVER",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "CyberLinkMediaSuiteEssentials",
+                     "appIds":  [
+                                    "CyberLinkMediaSuiteEssentials"
+                                ],
+                     "label":  "Cyber Link Media Suite Essentials",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "DisneyMagicKingdoms",
+                     "appIds":  [
+                                    "DisneyMagicKingdoms"
+                                ],
+                     "label":  "Disney Magic Kingdoms",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Disney.37853FC22B2CE",
+                     "appIds":  [
+                                    "Disney.37853FC22B2CE"
+                                ],
+                     "label":  "37853 FC22 B2 CE",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Disney",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "DrawboardPDF",
+                     "appIds":  [
+                                    "DrawboardPDF"
+                                ],
+                     "label":  "Drawboard PDF",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Duolingo-LearnLanguagesforFree",
+                     "appIds":  [
+                                    "Duolingo-LearnLanguagesforFree"
+                                ],
+                     "label":  "Duolingo Learn Languagesfor Free",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "FACEBOOK.FACEBOOK",
+                     "appIds":  [
+                                    "FACEBOOK.FACEBOOK"
+                                ],
+                     "label":  "FACEBOOK",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "FACEBOOK",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "FarmVille2CountryEscape",
+                     "appIds":  [
+                                    "FarmVille2CountryEscape"
+                                ],
+                     "label":  "Farm Ville2 Country Escape",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Flipboard",
+                     "appIds":  [
+                                    "Flipboard"
+                                ],
+                     "label":  "Flipboard",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "HiddenCity",
+                     "appIds":  [
+                                    "HiddenCity"
+                                ],
+                     "label":  "Hidden City",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "HULULLC.HULUPLUS",
+                     "appIds":  [
+                                    "HULULLC.HULUPLUS"
+                                ],
+                     "label":  "HULUPLUS",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "HULULLC",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "iHeartRadio",
+                     "appIds":  [
+                                    "iHeartRadio"
+                                ],
+                     "label":  "i Heart Radio",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Facebook.Instagram",
+                     "appIds":  [
+                                    "Facebook.Instagram"
+                                ],
+                     "label":  "Instagram",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Facebook",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "king.com.BubbleWitch3Saga",
+                     "appIds":  [
+                                    "king.com.BubbleWitch3Saga"
+                                ],
+                     "label":  "Bubble Witch3 Saga",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "king.com",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "king.com.CandyCrushSaga",
+                     "appIds":  [
+                                    "king.com.CandyCrushSaga"
+                                ],
+                     "label":  "Candy Crush Saga",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "king.com",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "king.com.CandyCrushSodaSaga",
+                     "appIds":  [
+                                    "king.com.CandyCrushSodaSaga"
+                                ],
+                     "label":  "Candy Crush Soda Saga",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "king.com",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "LinkedInforWindows",
+                     "appIds":  [
+                                    "LinkedInforWindows"
+                                ],
+                     "label":  "Linked Infor Windows",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "MarchofEmpires",
+                     "appIds":  [
+                                    "MarchofEmpires"
+                                ],
+                     "label":  "Marchof Empires",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "4DF9E0F8.Netflix",
+                     "appIds":  [
+                                    "4DF9E0F8.Netflix"
+                                ],
+                     "label":  "Netflix",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "4DF9E0F8",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "NYTCrossword",
+                     "appIds":  [
+                                    "NYTCrossword"
+                                ],
+                     "label":  "NYT Crossword",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "OneCalendar",
+                     "appIds":  [
+                                    "OneCalendar"
+                                ],
+                     "label":  "One Calendar",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "PandoraMediaInc",
+                     "appIds":  [
+                                    "PandoraMediaInc"
+                                ],
+                     "label":  "Pandora Media Inc",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "PhototasticCollage",
+                     "appIds":  [
+                                    "PhototasticCollage"
+                                ],
+                     "label":  "Phototastic Collage",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "PicsArt-PhotoStudio",
+                     "appIds":  [
+                                    "PicsArt-PhotoStudio"
+                                ],
+                     "label":  "Pics Art Photo Studio",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "PolarrPhotoEditorAcademicEdition",
+                     "appIds":  [
+                                    "PolarrPhotoEditorAcademicEdition"
+                                ],
+                     "label":  "Polarr Photo Editor Academic Edition",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "flaregamesGmbH.RoyalRevolt",
+                     "appIds":  [
+                                    "flaregamesGmbH.RoyalRevolt"
+                                ],
+                     "label":  "Royal Revolt",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "flaregamesGmbH",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Sidia.LiveWallpaper",
+                     "appIds":  [
+                                    "Sidia.LiveWallpaper"
+                                ],
+                     "label":  "Live Wallpaper",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "Sidia",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SlingTV",
+                     "appIds":  [
+                                    "SlingTV"
+                                ],
+                     "label":  "Sling TV",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SpotifyAB.SpotifyMusic",
+                     "appIds":  [
+                                    "SpotifyAB.SpotifyMusic"
+                                ],
+                     "label":  "Spotify Music",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "SpotifyAB",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "BytedancePte.Ltd.TikTok",
+                     "appIds":  [
+                                    "BytedancePte.Ltd.TikTok"
+                                ],
+                     "label":  "Tik Tok",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "BytedancePte.Ltd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "TuneInRadio",
+                     "appIds":  [
+                                    "TuneInRadio"
+                                ],
+                     "label":  "Tune In Radio",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "WinZipUniversal",
+                     "appIds":  [
+                                    "WinZipUniversal"
+                                ],
+                     "label":  "Win Zip Universal",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  true,
+                     "publisher":  "",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "Microsoft.BingSearch",
+                     "appIds":  [
+                                    "Microsoft.BingSearch"
+                                ],
+                     "label":  "Microsoft Bing Search",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Edge",
+                     "appIds":  [
+                                    "Microsoft.Edge",
+                                    "XPFFTQ037JWMHS"
+                                ],
+                     "label":  "Edge",
+                     "tier":  "recommended",
+                     "removalMethod":  "WinGet",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.GamingApp",
+                     "appIds":  [
+                                    "Microsoft.GamingApp"
+                                ],
+                     "label":  "Xbox Gaming Companion",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.GetHelp",
+                     "appIds":  [
+                                    "Microsoft.GetHelp"
+                                ],
+                     "label":  "Get Help",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.M365Companions",
+                     "appIds":  [
+                                    "Microsoft.M365Companions"
+                                ],
+                     "label":  "M365 Companions",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.MSPaint",
+                     "appIds":  [
+                                    "Microsoft.MSPaint"
+                                ],
+                     "label":  "MS Paint",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.OneDrive",
+                     "appIds":  [
+                                    "Microsoft.OneDrive"
+                                ],
+                     "label":  "One Drive",
+                     "tier":  "recommended",
+                     "removalMethod":  "WinGet",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.OutlookForWindows",
+                     "appIds":  [
+                                    "Microsoft.OutlookForWindows"
+                                ],
+                     "label":  "Outlook For Windows",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Paint",
+                     "appIds":  [
+                                    "Microsoft.Paint"
+                                ],
+                     "label":  "Paint",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.People",
+                     "appIds":  [
+                                    "Microsoft.People"
+                                ],
+                     "label":  "Microsoft People",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftCorporationII.Windows365",
+                     "appIds":  [
+                                    "MicrosoftCorporationII.Windows365"
+                                ],
+                     "label":  "Windows 365",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "MicrosoftCorporationII",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.RemoteDesktop",
+                     "appIds":  [
+                                    "Microsoft.RemoteDesktop"
+                                ],
+                     "label":  "Remote Desktop",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.ScreenSketch",
+                     "appIds":  [
+                                    "Microsoft.ScreenSketch"
+                                ],
+                     "label":  "Screen Sketch",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.StartExperiencesApp",
+                     "appIds":  [
+                                    "Microsoft.StartExperiencesApp"
+                                ],
+                     "label":  "Windows Spotlight / Start Experience",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.SurfaceHub",
+                     "appIds":  [
+                                    "Microsoft.SurfaceHub"
+                                ],
+                     "label":  "Surface Hub",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Whiteboard",
+                     "appIds":  [
+                                    "Microsoft.Whiteboard"
+                                ],
+                     "label":  "Whiteboard",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Windows.Photos",
+                     "appIds":  [
+                                    "Microsoft.Windows.Photos"
+                                ],
+                     "label":  "Photos",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft.Windows",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsCalculator",
+                     "appIds":  [
+                                    "Microsoft.WindowsCalculator"
+                                ],
+                     "label":  "Windows Calculator",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsCamera",
+                     "appIds":  [
+                                    "Microsoft.WindowsCamera"
+                                ],
+                     "label":  "Windows Camera",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.windowscommunicationsapps",
+                     "appIds":  [
+                                    "Microsoft.windowscommunicationsapps"
+                                ],
+                     "label":  "Windows Communications Apps",
+                     "tier":  "safe",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsNotepad",
+                     "appIds":  [
+                                    "Microsoft.WindowsNotepad"
+                                ],
+                     "label":  "Windows Notepad",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsStore",
+                     "appIds":  [
+                                    "Microsoft.WindowsStore"
+                                ],
+                     "label":  "Windows Store",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WindowsTerminal",
+                     "appIds":  [
+                                    "Microsoft.WindowsTerminal"
+                                ],
+                     "label":  "Windows Terminal",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.Xbox.TCUI",
+                     "appIds":  [
+                                    "Microsoft.Xbox.TCUI"
+                                ],
+                     "label":  "TCUI",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft.Xbox",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.XboxGameOverlay",
+                     "appIds":  [
+                                    "Microsoft.XboxGameOverlay"
+                                ],
+                     "label":  "Xbox Game Bar Overlay",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.XboxGamingOverlay",
+                     "appIds":  [
+                                    "Microsoft.XboxGamingOverlay"
+                                ],
+                     "label":  "Xbox Game Bar",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.XboxIdentityProvider",
+                     "appIds":  [
+                                    "Microsoft.XboxIdentityProvider"
+                                ],
+                     "label":  "Xbox Identity Provider",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.XboxSpeechToTextOverlay",
+                     "appIds":  [
+                                    "Microsoft.XboxSpeechToTextOverlay"
+                                ],
+                     "label":  "Xbox Speech To Text",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.YourPhone",
+                     "appIds":  [
+                                    "Microsoft.YourPhone"
+                                ],
+                     "label":  "Phone Link",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.ZuneMusic",
+                     "appIds":  [
+                                    "Microsoft.ZuneMusic"
+                                ],
+                     "label":  "Media Player / Groove Music",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftWindows.CrossDevice",
+                     "appIds":  [
+                                    "MicrosoftWindows.CrossDevice"
+                                ],
+                     "label":  "Windows Cross Device",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "MicrosoftWindows",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "MicrosoftWindows.Client.WebExperience",
+                     "appIds":  [
+                                    "MicrosoftWindows.Client.WebExperience"
+                                ],
+                     "label":  "Widgets",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "MicrosoftWindows.Client",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "Microsoft.WidgetsPlatformRuntime",
+                     "appIds":  [
+                                    "Microsoft.WidgetsPlatformRuntime"
+                                ],
+                     "label":  "Widgets Platform Runtime",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "Microsoft",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "AD2F1837.OMENCommandCenter",
+                     "appIds":  [
+                                    "AD2F1837.OMENCommandCenter"
+                                ],
+                     "label":  "OMEN Command Center",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AcerIncorporated.AcerCareCenterS",
+                     "appIds":  [
+                                    "AcerIncorporated.AcerCareCenterS"
+                                ],
+                     "label":  "Acer Care Center S",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AcerIncorporated",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "B9ECED6F.ASUSPCAssistant",
+                     "appIds":  [
+                                    "B9ECED6F.ASUSPCAssistant"
+                                ],
+                     "label":  "ASUSPC Assistant",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "B9ECED6F",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "B9ECED6F.Glidex",
+                     "appIds":  [
+                                    "B9ECED6F.Glidex"
+                                ],
+                     "label":  "Glidex",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "B9ECED6F",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCoLtd.SamsungQuickShare",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCoLtd.SamsungQuickShare"
+                                ],
+                     "label":  "Samsung Quick Share",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCoLtd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "9426MICRO-STARINTERNATION.MSICenter",
+                     "appIds":  [
+                                    "9426MICRO-STARINTERNATION.MSICenter"
+                                ],
+                     "label":  "MSI Center",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "9426MICRO-STARINTERNATION",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.PCGallery",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.PCGallery"
+                                ],
+                     "label":  "PC Gallery",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCoLtd.SamsungFlux",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCoLtd.SamsungFlux"
+                                ],
+                     "label":  "Samsung Flux",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCoLtd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCoLtd.SamsungNotes",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCoLtd.SamsungNotes"
+                                ],
+                     "label":  "Samsung Notes",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCoLtd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "B9ECED6F.ScreenPadMaster",
+                     "appIds":  [
+                                    "B9ECED6F.ScreenPadMaster"
+                                ],
+                     "label":  "Screen Pad Master",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "B9ECED6F",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.SamsungStudio",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.SamsungStudio"
+                                ],
+                     "label":  "Samsung Studio",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording"
+                                ],
+                     "label":  "Samsung Screen Recording",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.Bixby",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.Bixby"
+                                ],
+                     "label":  "Bixby",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.SamsungWelcome",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.SamsungWelcome"
+                                ],
+                     "label":  "Samsung Welcome",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows"
+                                ],
+                     "label":  "Smart Things Windows",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCoLtd.MultiControl",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCoLtd.MultiControl"
+                                ],
+                     "label":  "Multi Control",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCoLtd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCoLtd.SecondScreen",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCoLtd.SecondScreen"
+                                ],
+                     "label":  "Second Screen",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCoLtd",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "SAMSUNGELECTRONICSCO.LTD.PENUP",
+                     "appIds":  [
+                                    "SAMSUNGELECTRONICSCO.LTD.PENUP"
+                                ],
+                     "label":  "PENUP",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "SAMSUNGELECTRONICSCO.LTD",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "9426MICRO-STARINTERNATION.BusinessCenter",
+                     "appIds":  [
+                                    "9426MICRO-STARINTERNATION.BusinessCenter"
+                                ],
+                     "label":  "Business Center",
+                     "tier":  "recommended",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "9426MICRO-STARINTERNATION",
+                     "thirdParty":  false
+                 },
+                 {
+                     "id":  "AcerIncorporated.AcerRegistration",
+                     "appIds":  [
+                                    "AcerIncorporated.AcerRegistration"
+                                ],
+                     "label":  "Acer Registration",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AcerIncorporated",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "E0469640.SmartAppearance",
+                     "appIds":  [
+                                    "E0469640.SmartAppearance"
+                                ],
+                     "label":  "Smart Appearance",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "E0469640",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "LGElectronics.LGMonitorApp",
+                     "appIds":  [
+                                    "LGElectronics.LGMonitorApp"
+                                ],
+                     "label":  "LG Monitor App",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "LGElectronics",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPAIExperienceCenter",
+                     "appIds":  [
+                                    "AD2F1837.HPAIExperienceCenter"
+                                ],
+                     "label":  "HPAI Experience Center",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPConnectedMusic",
+                     "appIds":  [
+                                    "AD2F1837.HPConnectedMusic"
+                                ],
+                     "label":  "HP Connected Music",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPConnectedPhotopoweredbySnapfish",
+                     "appIds":  [
+                                    "AD2F1837.HPConnectedPhotopoweredbySnapfish"
+                                ],
+                     "label":  "HP Connected Photopoweredby Snapfish",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPDesktopSupportUtilities",
+                     "appIds":  [
+                                    "AD2F1837.HPDesktopSupportUtilities"
+                                ],
+                     "label":  "HP Desktop Support Utilities",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPEasyClean",
+                     "appIds":  [
+                                    "AD2F1837.HPEasyClean"
+                                ],
+                     "label":  "HP Easy Clean",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPFileViewer",
+                     "appIds":  [
+                                    "AD2F1837.HPFileViewer"
+                                ],
+                     "label":  "HP File Viewer",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPJumpStarts",
+                     "appIds":  [
+                                    "AD2F1837.HPJumpStarts"
+                                ],
+                     "label":  "HP Jump Starts",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPPCHardwareDiagnosticsWindows",
+                     "appIds":  [
+                                    "AD2F1837.HPPCHardwareDiagnosticsWindows"
+                                ],
+                     "label":  "HPPC Hardware Diagnostics Windows",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPPowerManager",
+                     "appIds":  [
+                                    "AD2F1837.HPPowerManager"
+                                ],
+                     "label":  "HP Power Manager",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPPrinterControl",
+                     "appIds":  [
+                                    "AD2F1837.HPPrinterControl"
+                                ],
+                     "label":  "HP Printer Control",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPPrivacySettings",
+                     "appIds":  [
+                                    "AD2F1837.HPPrivacySettings"
+                                ],
+                     "label":  "HP Privacy Settings",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPQuickDrop",
+                     "appIds":  [
+                                    "AD2F1837.HPQuickDrop"
+                                ],
+                     "label":  "HP Quick Drop",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPQuickTouch",
+                     "appIds":  [
+                                    "AD2F1837.HPQuickTouch"
+                                ],
+                     "label":  "HP Quick Touch",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPRegistration",
+                     "appIds":  [
+                                    "AD2F1837.HPRegistration"
+                                ],
+                     "label":  "HP Registration",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPSupportAssistant",
+                     "appIds":  [
+                                    "AD2F1837.HPSupportAssistant"
+                                ],
+                     "label":  "HP Support Assistant",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPSureShieldAI",
+                     "appIds":  [
+                                    "AD2F1837.HPSureShieldAI"
+                                ],
+                     "label":  "HP Sure Shield AI",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPSystemInformation",
+                     "appIds":  [
+                                    "AD2F1837.HPSystemInformation"
+                                ],
+                     "label":  "HP System Information",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPWelcome",
+                     "appIds":  [
+                                    "AD2F1837.HPWelcome"
+                                ],
+                     "label":  "HP Welcome",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.HPWorkWell",
+                     "appIds":  [
+                                    "AD2F1837.HPWorkWell"
+                                ],
+                     "label":  "HP Work Well",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "AD2F1837.myHP",
+                     "appIds":  [
+                                    "AD2F1837.myHP"
+                                ],
+                     "label":  "my HP",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "AD2F1837",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "E046963F.LenovoCompanion",
+                     "appIds":  [
+                                    "E046963F.LenovoCompanion"
+                                ],
+                     "label":  "Lenovo Companion",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "E046963F",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "LenovoCompanyLimited.LenovoVantageService",
+                     "appIds":  [
+                                    "LenovoCompanyLimited.LenovoVantageService"
+                                ],
+                     "label":  "Lenovo Vantage Service",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "LenovoCompanyLimited",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "DellInc.DellSupportAssistforPCs",
+                     "appIds":  [
+                                    "DellInc.DellSupportAssistforPCs"
+                                ],
+                     "label":  "Dell Support Assistfor P Cs",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "DellInc",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "DellInc.DellDigitalDelivery",
+                     "appIds":  [
+                                    "DellInc.DellDigitalDelivery"
+                                ],
+                     "label":  "Dell Digital Delivery",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "DellInc",
+                     "thirdParty":  true
+                 },
+                 {
+                     "id":  "DellInc.DellMobileConnect",
+                     "appIds":  [
+                                    "DellInc.DellMobileConnect"
+                                ],
+                     "label":  "Dell Mobile Connect",
+                     "tier":  "thirdparty",
+                     "removalMethod":  "Appx",
+                     "default":  false,
+                     "publisher":  "DellInc",
+                     "thirdParty":  true
+                 }
+             ]
+}

@@ -1,6 +1,6 @@
 # OmniClean
 
-Version: 1.2.0
+Version: 2.0.0
 Universal Windows Storage Optimizer and Performance Utility.
 
 OmniClean is a native, lightweight Windows desktop application engineered to inspect system drives, reclaim disk space from redundant caches, discover large or duplicate files, trim idle memory working sets, and optimize overall system responsiveness. It ships as a single standalone executable with zero external runtime dependencies (native edition), plus an optional local web edition.
@@ -80,10 +80,18 @@ The capabilities matrix below describes the native edition in full; the web edit
    - Displays real-time operation timestamps and progress details in a built-in terminal console.
    - Provides `Clear` and `Export Log` actions to save cleanup histories and scan reports as standard text files.
 
-11. **Hardware and System Telemetry HUD**
+11. **Windows Debloater (v2.0.0)**
+    - Removes the built-in bloat that Windows 10/11 ships with: **39 privacy, ads and tracking tweaks** across 12 categories, plus **162 removable AppX applications** grouped by safety tier (Safe, Recommended, Third-Party).
+    - Every tweak is backed by a paired apply/undo registry file in `regfiles/`, so a run can be reverted. A registry backup is written before the first change.
+    - **Preview is the default.** The dry run reports exactly what *would* change without touching the machine; live changes require an explicit confirmation and Administrator rights for machine-wide tweaks.
+    - **Safe / Select All / Clear presets.** The Safe preset selects only safe apps and privacy tweaks - a third-party app is never selected automatically.
+    - **Live progress instead of a log file.** Both editions stream the engine's progress as it happens: a progress bar, the current item, running counters, a per-item result list and a final applied/skipped/failed summary.
+    - Shared by both editions through one catalogue (`debloat.json`), one engine (`debloat.ps1`) and one set of registry files, so the native and web apps can never disagree about what a tweak does.
+
+12. **Hardware and System Telemetry HUD**
     - Identifies processor architecture, core counts, CPU model, total physical RAM, and live system uptime without requiring external diagnostic tools.
 
-11. **Safety, Auditability, and Control (v1.0.4)**
+13. **Safety, Auditability, and Control (v1.0.4)**
     - Every cleanup asks for confirmation with an impact summary (selected targets + estimated reclaim) before anything is deleted.
     - Each run writes a deletion manifest to `%APPDATA%\OmniClean\logs\` recording every removed item, every failure with its reason, and a final summary - fully auditable cleanups.
     - Large-file and duplicate scans can be stopped at any time with dedicated Stop buttons.
@@ -106,7 +114,7 @@ OmniClean is intentionally engineered with strict safety constraints to prevent 
 
 3. **Does Not Perform Destructive Registry Cleaning**
    - OmniClean does not run speculative registry sweeps that can corrupt COM interfaces, file associations, or system stability.
-   - Registry interaction is exclusively limited to reading and toggling documented startup keys under `Software\Microsoft\Windows\CurrentVersion\Run`.
+   - Registry interaction is exclusively limited to reading and toggling documented startup keys under `Software\Microsoft\Windows\CurrentVersion\Run`, plus the explicit, user-selected debloat tweaks - each of which has a matching undo file and a registry backup taken beforehand.
 
 4. **Does Not Perform SSD Defragmentation**
    - Solid State Drives (SSDs) and NVMe drives experience unnecessary flash cell wear when subjected to traditional defragmentation. OmniClean does not defragment storage media.
@@ -124,8 +132,9 @@ OmniClean is intentionally engineered with strict safety constraints to prevent 
 
 - **Language**: C# 5 / .NET Framework 4.5+ (Natively pre-installed on Windows 10, Windows 11, and Windows Server).
 - **GUI Engine**: Windows Presentation Foundation (WPF) with dark theme and hardware acceleration (native DWM rounded corners and drop shadow on Windows 11).
-- **Source Layout**: Five partial-class files - `OmniClean.cs` (window, embedded XAML UI, and wiring), `OmniClean.Engine.cs` (cleanup pipeline and deletion audit trail), `OmniClean.Analysis.cs` (large files, duplicates, startup optimizer), `OmniClean.Taxonomy.cs` (taxonomy loader and a dependency-free JSON reader), `OmniClean.Resolvers.cs` (path resolution per target kind).
+- **Source Layout**: Six partial-class files - `OmniClean.cs` (window, embedded XAML UI, and wiring), `OmniClean.Engine.cs` (cleanup pipeline and deletion audit trail), `OmniClean.Analysis.cs` (large files, duplicates, startup optimizer), `OmniClean.Taxonomy.cs` (taxonomy loader and a dependency-free JSON reader), `OmniClean.Resolvers.cs` (path resolution per target kind), `OmniClean.Debloat.cs` (debloater catalogue, presets, and live progress streaming).
 - **Shared Cleanup Taxonomy**: `targets.json` defines every cleanup target in 6 groups. The web engine reads it through `targets.ps1`, the native engine embeds it as a manifest resource, and `lib/taxonomy.js` reads it for the API allowlist. A category therefore cannot exist on one side only, and adding a new target needs no code change in either engine.
+- **Shared Debloat Catalogue**: `debloat.json` defines every debloat tweak and removable app. The web engine reads it through `debloat.ps1`, the native engine embeds it as a manifest resource, and `lib/debloat.js` reads it for the API allowlist. `regfiles/` holds the paired apply/undo registry files that every tweak references.
 - **Navigation Layout**: Left Sidebar navigation with active indicator bars and dedicated workspace canvas.
 - **Interactive Feedback**: Dynamic card hover effects with illumination highlights.
 - **Binary Footprint**: ~234 KB standalone executable with embedded application icon, DPI-aware manifest (Per-Monitor V2), version metadata, and the shared cleanup taxonomy.
@@ -224,9 +233,19 @@ returns the list of local fixed drives for the drive picker.
 - A protected-path guard exists in **both** engines: `WinSxS`, `Installer`, `servicing`, `DriverStore`, `System32\config`, `Package Cache`, `Docker\wsl` and `Program Files` can never be emptied, even if a taxonomy entry points at them. A test asserts no taxonomy entry targets one of those locations.
 - The deep scan is read-only - it reports what it finds and never deletes anything.
 
+### Debloater Safety
+
+- **Preview by default.** `POST /api/debloat/apply` treats `dryRun` as `true` unless the request explicitly says `false`, and the UI ships with *Preview only* switched on. A live run additionally requires an explicit confirmation dialog, and machine-wide tweaks additionally require Administrator rights.
+- Feature and app ids are validated against an allowlist derived from `debloat.json` itself, so the API can never accept an id the catalogue does not define. `debloat.ps1` re-validates the same ids independently before it touches the registry.
+- Every registry file is applied through `regimport`, never through a shell string, and every tweak ships with a matching undo file. A registry backup is written before the first change.
+- The debloat catalogue is shared by both editions through one `debloat.json`, one `debloat.ps1` and one `regfiles/` directory, so the native and web apps cannot drift apart on what a tweak does.
+- A test asserts that no registry file targets a protected system location.
+
 ### Testing
 
 `npm test` starts the server on a test port and verifies the API contract, the security boundaries above, and that `cleaner.ps1` receives comma-separated categories as separate ids (a regression here would silently disable all cleaning). The suite also checks that the native `CURRENT_VERSION`, `package.json` and this README all state the same version, and that the category allowlist in `server.js` matches `targets.ps1`. The only cleaner invocations in tests use `-DryRun` or an invalid id, so the suite never deletes files.
+
+The debloater is covered by its own tests: the catalogue's internal consistency (unique ids, known tiers, every registry file present), the engine's dry-run guarantee that a real change is never reported as applied, the API's rejection of unknown ids, command-injection payloads, foreign `Origin` headers and oversized bodies, and the browser panel's behaviour. The browser tests load the real `public/debloat.js` against a small DOM shim and drive the whole journey - load the catalogue, pick a preset, toggle a target, confirm, watch the progress bar advance through a chunk-split event stream, and report a failed run instead of finishing quietly.
 
 ---
 
@@ -237,11 +256,17 @@ OmniClean follows a structured incremental release model:
 - Upon reaching the .5 boundary, the minor index advances (e.g., 1.0.5 -> 1.1.0 -> 1.1.1 ... -> 1.1.5 -> 1.2.0).
 - Major version increments advance with key platform milestones (e.g., 2.0.0 -> 2.0.5 -> 2.1.0 -> 3.0.0).
 
+### Release History
+
+- **v2.0.0** - Windows Debloater for both editions. 39 privacy/ads/tracking tweaks and 162 removable AppX apps from one shared catalogue, preview-by-default with confirmation, and a live progress bar replacing the log console.
+- **v1.2.0** - Shared cleanup taxonomy, whole-volume deep scan, and product site.
+- **v1.1.0** - Safety-first cleanup, drive support, and parity fixes.
+
 ---
 
 ## Repository and CI/CD Pipeline
 
-- **Source Repository**: `https://github.com/Junaed93/OmniClean.git`
+- **Source Repository**: `https://github.com/junaedkhandakar/OmniClean.git`
 - **CI Pipeline**: `.github/workflows/ci.yml` runs the web edition test suite and a native compile check on every push and pull request.
 - **Release Automation**: GitHub Actions workflow (`.github/workflows/release.yml`) automatically compiles and attaches `OmniClean.exe` to official GitHub Releases on tag pushes (`v1.0.1`, `v*`).
 - **Binary Distribution**: Standalone executables are distributed exclusively through GitHub Releases; no binary `.exe` files are tracked in the Git repository tree.

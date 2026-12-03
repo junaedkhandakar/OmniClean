@@ -46,13 +46,14 @@
   <section class="hero" id="top">
     <div class="shell hero-inner">
       <div class="hero-copy">
-        <p class="eyebrow">Windows 10 &amp; 11 &middot; v1.2.0 &middot; MIT</p>
+        <p class="eyebrow">Windows 10 &amp; 11 &middot; v2.0.0 &middot; MIT</p>
         <h1>Find the space your disk is actually wasting.</h1>
         <p class="lede">
           OmniClean is one 186&nbsp;KB executable with no runtime dependencies. It scans
           every cache category Windows and your apps leave behind, walks entire volumes
-          for oversized files, and finds byte-identical duplicates with SHA-256. Every
-          deletion is previewed first, then written to an audit manifest.
+          for oversized files, finds byte-identical duplicates with SHA-256, and strips
+          out the bloat Windows ships with. Every deletion is previewed first, then
+          written to an audit manifest.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="https://github.com/junaedkhandakar/OmniClean/releases" target="_blank" rel="noreferrer">
@@ -62,8 +63,8 @@
         </div>
         <dl class="hero-facts">
           <div><dt>Cleanup targets</dt><dd>41</dd></div>
-          <div><dt>Categories</dt><dd>6</dd></div>
-          <div><dt>Executable size</dt><dd>186 KB</dd></div>
+          <div><dt>Debloat tweaks</dt><dd>39</dd></div>
+          <div><dt>Bloat apps</dt><dd>162</dd></div>
           <div><dt>Runtime deps</dt><dd>0</dd></div>
         </dl>
       </div>
@@ -269,6 +270,19 @@
           </p>
           <p class="tool-meta">No resident daemon, no tray icon</p>
         </article>
+
+        <article class="tool-card">
+          <span class="tool-index">05</span>
+          <h3>Windows Debloater</h3>
+          <p>
+            39 privacy, ads and tracking tweaks across 12 categories, plus 162 removable
+            built-in AppX apps grouped by safety tier. Every tweak ships with a matching
+            undo file, and a registry backup is written before the first change. Preview
+            is the default: the dry run shows exactly what would happen, and nothing is
+            touched until you confirm.
+          </p>
+          <p class="tool-meta">Safe / Select All / Clear presets, live progress</p>
+        </article>
       </div>
     </div>
   </section>
@@ -294,7 +308,7 @@
           </li>
           <li>
             <h3>Never sweeps the registry</h3>
-            <p>No speculative registry cleaning that can break COM interfaces or file associations. Registry access is limited to reading and toggling documented startup keys.</p>
+            <p>No speculative registry cleaning that can break COM interfaces or file associations. Registry access is limited to reading and toggling documented startup keys, plus the debloat tweaks you explicitly select &mdash; each of which has a matching undo file and a backup taken beforehand.</p>
           </li>
           <li>
             <h3>Never defragments SSDs</h3>
@@ -425,7 +439,7 @@ npm start</code></pre>
         cleanup, and see exactly what it would remove before you let it.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="https://github.com/junaedkhandakar/OmniClean/releases" target="_blank" rel="noreferrer">Download v1.2.0</a>
+        <a class="btn btn-primary btn-lg" href="https://github.com/junaedkhandakar/OmniClean/releases" target="_blank" rel="noreferrer">Download v2.0.0</a>
         <a class="btn btn-ghost btn-lg" href="https://github.com/junaedkhandakar/OmniClean" target="_blank" rel="noreferrer">Read the source</a>
       </div>
     </div>

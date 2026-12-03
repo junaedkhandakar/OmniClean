@@ -3,21 +3,31 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const { categoryIds, groupedTargets, decorateGroups } = require('./lib/taxonomy');
+const { featureIds, appIds, debloatCatalogue } = require('./lib/debloat');
 
 const PORT = Number(process.env.PORT) || 4982;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SCAN_SCRIPT = path.join(__dirname, 'scan.ps1');
 const CLEANER_SCRIPT = path.join(__dirname, 'cleaner.ps1');
 const LARGEFILES_SCRIPT = path.join(__dirname, 'largefiles.ps1');
+const DEBLOOT_SCRIPT = path.join(__dirname, 'debloat.ps1');
 const TASK_NAME = 'StorageOptimizerAutoClean';
 
 // Known cleanup categories, derived from the shared taxonomy in
 // targets.json so they can never drift from the engine.
 const CATEGORIES = Object.freeze(categoryIds());
 
+// Known debloat features and apps, derived from debloat.json so they can
+// never drift from the debloat engine either.
+const DEBLOAT_FEATURES = Object.freeze(featureIds());
+const DEBLOAT_APPS = Object.freeze(appIds());
+
 const CATEGORY_ID_RE = /^[a-z][a-z0-9_]*$/;
+const DEBLOAT_FEATURE_ID_RE = /^[a-z][a-z0-9_]*$/;
+// App ids are dotted package identifiers such as "Clipchamp.Clipchamp".
+const DEBLOAT_APP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const DRIVE_RE = /^[A-Za-z]:$/;
 
 // This server binds to loopback only and is reachable from the user's own
@@ -32,6 +42,7 @@ const SCAN_TIMEOUT_MS = 180_000;
 const CLEAN_TIMEOUT_MS = 900_000;
 const SCHEDULE_TIMEOUT_MS = 30_000;
 const LARGEFILES_TIMEOUT_MS = 1_800_000;
+const DEBLOAT_TIMEOUT_MS = 1_800_000;
 const MAX_BODY_BYTES = 8 * 1024;
 // Hard ceiling: a body this large is not a legitimate request, so the
 // socket is torn down instead of being drained any further.
@@ -181,9 +192,88 @@ async function scanStatus(drive, forceFresh = false) {
     return data;
 }
 
-// ---- request handling ----------------------------------------------------
+// Runs the debloat engine and reports every progress event as it happens.
+//
+// The engine writes one JSON object per line to stdout. Each line is parsed
+// and handed to onEvent, so the UI updates its progress bar while the run is
+// still in flight rather than after the whole thing finishes.
+function runDebloatStreaming(args, onEvent) {
+    return new Promise((resolve, reject) => {
+        const child = spawn(
+            'powershell.exe',
+            ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', DEBLOOT_SCRIPT, ...args],
+            { cwd: __dirname, windowsHide: true }
+        );
 
+        let stdoutBuf = '';
+        let stderrBuf = '';
+        let settled = false;
+
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            try { child.kill(); } catch { /* already gone */ }
+            reject(new Error(`Debloat timed out after ${Math.round(DEBLOAT_TIMEOUT_MS / 1000)}s`));
+        }, DEBLOAT_TIMEOUT_MS);
+
+        child.stdout.setEncoding('utf8');
+        child.stdout.on('data', (chunk) => {
+            stdoutBuf += chunk;
+            const lines = stdoutBuf.split(/\r?\n/);
+            stdoutBuf = lines.pop() ?? '';
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                try {
+                    onEvent(JSON.parse(trimmed));
+                } catch {
+                    // Non-JSON output is not a progress event; ignore it
+                    // rather than failing the whole run.
+                }
+            }
+        });
+
+        child.stderr.setEncoding('utf8');
+        child.stderr.on('data', (chunk) => {
+            stderrBuf += chunk;
+            if (stderrBuf.length > 16_000) stderrBuf = stderrBuf.slice(-8_000);
+        });
+
+        child.on('error', (err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+        });
+
+        child.on('close', (code) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+
+            // Flush any trailing partial line.
+            const tail = stdoutBuf.trim();
+            if (tail) {
+                try { onEvent(JSON.parse(tail)); } catch { /* not a JSON event */ }
+            }
+
+            if (code === 0 || code === 1) {
+                // 1 means "finished with failures" - the per-item events
+                // already carry the detail, so this is not an error.
+                resolve({ code, stderr: stderrBuf });
+            } else {
+                reject(new Error(
+                    `Debloat engine exited with code ${code}` +
+                    (stderrBuf.trim() ? `: ${stderrBuf.trim().slice(0, 400)}` : '')
+                ));
+            }
+        });
+    });
+}
+
+// ---- request handling ----------------------------------------------------
 let cleanInProgress = false;
+let debloatInProgress = false;
 
 async function handleRequest(req, res) {
     // 1. Only talk to ourselves (blocks DNS-rebinding: a page served from
@@ -307,6 +397,95 @@ async function handleRequest(req, res) {
     // 4b. API: Taxonomy - the grouped cleanup catalogue.
     if (url.pathname === '/api/taxonomy' && req.method === 'GET') {
         sendJson(res, 200, { groups: groupedTargets() });
+        return;
+    }
+
+    // 4b-bis. API: Debloat catalogue - features and apps the debloater offers.
+    if (url.pathname === '/api/debloat/catalogue' && req.method === 'GET') {
+        try {
+            sendJson(res, 200, debloatCatalogue());
+        } catch (err) {
+            sendJson(res, 500, { error: err.message });
+        }
+        return;
+    }
+
+    // 4b-ter. API: Debloat apply - streams progress as newline-delimited JSON.
+    //
+    // The response is a stream of JSON objects (one per line) so the UI can
+    // drive a real progress bar while the debloat runs, instead of waiting
+    // for a log file to be finished and parsed after the fact.
+    if (url.pathname === '/api/debloat/apply' && req.method === 'POST') {
+        let data;
+        try {
+            const body = await readBody(req);
+            data = JSON.parse(body || '{}');
+        } catch (err) {
+            sendJson(res, err.statusCode || 400, { error: err.message });
+            return;
+        }
+
+        const requestedFeatures = Array.isArray(data.features) ? data.features : [];
+        const requestedApps = Array.isArray(data.apps) ? data.apps : [];
+
+        const featuresValid = requestedFeatures.every(
+            (f) => typeof f === 'string' && DEBLOAT_FEATURE_ID_RE.test(f) && DEBLOAT_FEATURES.includes(f)
+        );
+        const appsValid = requestedApps.every(
+            (a) => typeof a === 'string' && DEBLOAT_APP_ID_RE.test(a) && DEBLOAT_APPS.includes(a)
+        );
+
+        if (!featuresValid || !appsValid) {
+            sendJson(res, 400, {
+                error: 'Invalid features or apps: must be arrays of known debloat ids',
+                allowedFeatures: DEBLOAT_FEATURES,
+                allowedApps: DEBLOAT_APPS
+            });
+            return;
+        }
+
+        if (requestedFeatures.length === 0 && requestedApps.length === 0) {
+            sendJson(res, 400, { error: 'No debloat features or apps selected' });
+            return;
+        }
+
+        // Dry run is opt-in and defaults to ON, matching /api/clean.
+        const dryRun = data.dryRun !== false;
+        const undo = data.undo === true;
+
+        if (debloatInProgress) {
+            sendJson(res, 409, { error: 'A debloat run is already in progress' });
+            return;
+        }
+
+        debloatInProgress = true;
+
+        // Stream the events as newline-delimited JSON.
+        res.writeHead(200, {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
+        });
+
+        try {
+            const args = [
+                '-Features', requestedFeatures.join(','),
+                '-Apps', requestedApps.join(',')
+            ];
+            if (dryRun) args.push('-DryRun');
+            if (undo) args.push('-Undo');
+
+            await runDebloatStreaming(args, (event) => {
+                res.write(JSON.stringify(event) + '\n');
+            });
+        } catch (err) {
+            try {
+                res.write(JSON.stringify({ type: 'done', success: false, error: err.message }) + '\n');
+            } catch { /* the client already disconnected */ }
+        } finally {
+            debloatInProgress = false;
+            res.end();
+        }
         return;
     }
 

@@ -120,7 +120,11 @@ if ($NavButton) {
         $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
 
         foreach ($button in $buttons) {
-            if ($button.Current.Name -eq $NavButton) {
+            # Match on a substring so a nav label that carries an icon
+            # glyph ("🧬  Windows Debloater") can still be selected by its
+            # plain text.
+            if ($button.Current.Name -eq $NavButton -or
+                ($NavButton.Length -gt 2 -and $button.Current.Name -like "*$NavButton*")) {
                 $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
                 $pattern.Invoke()
                 Write-Host "Selected tab: $NavButton"

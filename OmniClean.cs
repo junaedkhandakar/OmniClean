@@ -22,8 +22,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("OmniClean Universal Windows Performance & Storage Suite")]
 [assembly: AssemblyCompany("Junaed Khandakar")]
 [assembly: AssemblyCopyright("Copyright 2026 Junaed Khandakar")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace OmniClean {
     public class CategoryItem {
@@ -68,7 +68,7 @@ namespace OmniClean {
     }
 
     partial class Program {
-        const string CURRENT_VERSION = "v1.2.0";
+        const string CURRENT_VERSION = "v2.0.0";
         const string REPO_URL = "https://github.com/Junaed93/OmniClean";
         const string RELEASES_API = "https://api.github.com/repos/Junaed93/OmniClean/releases/latest";
         const string TASK_NAME = "OmniCleanUniversalAutoClean";
@@ -143,11 +143,13 @@ namespace OmniClean {
         static Button btnNavLargeFiles;
         static Button btnNavDuplicates;
         static Button btnNavStartup;
+        static Button btnNavDebloat;
         static Button btnNavSettings;
         static Border barNavCleaner;
         static Border barNavLargeFiles;
         static Border barNavDuplicates;
         static Border barNavStartup;
+        static Border barNavDebloat;
         static Border barNavSettings;
         static TabControl mainTabControl;
 
@@ -650,7 +652,7 @@ namespace OmniClean {
                         </Border>
                         <TextBlock Text='OmniClean' FontSize='12' FontWeight='SemiBold' Foreground='#FFFFFF' VerticalAlignment='Center'/>
                         <Border Background='#2D2D2D' BorderBrush='#3D3D3D' BorderThickness='1' CornerRadius='4' Padding='6,1' Margin='8,0,0,0' VerticalAlignment='Center'>
-                            <TextBlock Name='txtTitleVersion' Text='v1.2.0' FontSize='10' Foreground='#60CDFF'/>
+                            <TextBlock Name='txtTitleVersion' Text='v2.0.0' FontSize='10' Foreground='#60CDFF'/>
                         </Border>
                     </StackPanel>
 
@@ -749,7 +751,19 @@ namespace OmniClean {
                                 </Grid>
                             </Button>
 
-                            <!-- Nav 4: Automation & Settings -->
+                            <!-- Nav 4: Windows Debloater -->
+                            <Button Name='btnNavDebloat' Style='{StaticResource SidebarNavBtn}'>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width='Auto'/>
+                                        <ColumnDefinition Width='*'/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Name='barNavDebloat' Grid.Column='0' Width='3' Height='16' Background='#60CDFF' CornerRadius='1.5' Margin='0,0,10,0' Visibility='Collapsed'/>
+                                    <TextBlock Grid.Column='1' Text='🧬  Windows Debloater' VerticalAlignment='Center' x:Name='txtNavDebloat'/>
+                                </Grid>
+                            </Button>
+
+                            <!-- Nav 5: Automation & Settings -->
                             <Button Name='btnNavSettings' Style='{StaticResource SidebarNavBtn}'>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1027,7 +1041,73 @@ namespace OmniClean {
                             </Border>
                         </TabItem>
 
-                        <!-- ================= TAB 4: AUTOMATION & ABOUT ================= -->
+                        <!-- ================= TAB 4: WINDOWS DEBLOATER ================= -->
+                        <TabItem>
+                            <Border Background='{StaticResource BrushCard}' BorderBrush='{StaticResource BrushCardBorder}' BorderThickness='1' Padding='18'>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height='Auto'/>
+                                        <RowDefinition Height='Auto'/>
+                                        <RowDefinition Height='*'/>
+                                        <RowDefinition Height='Auto'/>
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row='0' Margin='0,0,0,12'>
+                                        <StackPanel>
+                                            <TextBlock Text='Windows Debloater' FontSize='20' FontWeight='SemiBold' Foreground='{StaticResource BrushTitleText}'/>
+                                            <TextBlock Name='txtDebloatSummary' Text='Remove built-in bloat apps and disable telemetry, ads and tracking.' FontSize='12' Foreground='#C5C5C5'/>
+                                        </StackPanel>
+                                        <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' VerticalAlignment='Center'>
+                                            <Button Name='btnDebloatSafe' Content='Safe Preset' Style='{StaticResource SecondaryBtn}' Padding='12,5' FontSize='11' Margin='0,0,6,0'/>
+                                            <Button Name='btnDebloatAll' Content='Select All' Style='{StaticResource SecondaryBtn}' Padding='12,5' FontSize='11' Margin='0,0,6,0'/>
+                                            <Button Name='btnDebloatNone' Content='Clear' Style='{StaticResource SecondaryBtn}' Padding='12,5' FontSize='11'/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Live progress bar: replaces the log-file view with
+                                         real step-by-step progress. -->
+                                    <Border Grid.Row='1' Name='debloatProgressPanel' Background='{StaticResource BrushInnerPanel}' BorderBrush='#383838' BorderThickness='1' CornerRadius='6' Padding='14' Margin='0,0,0,12' Visibility='Collapsed'>
+                                        <StackPanel>
+                                            <Grid Margin='0,0,0,8'>
+                                                <TextBlock Name='txtDebloatProgressLabel' Text='Preparing...' FontSize='13' FontWeight='SemiBold' Foreground='#FFFFFF' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+                                                <TextBlock Name='txtDebloatProgressCount' Text='0 / 0' FontSize='12' Foreground='#60CDFF' HorizontalAlignment='Right' VerticalAlignment='Center'/>
+                                            </Grid>
+                                            <ProgressBar Name='debloatProgressBar' Height='10' Value='0' Maximum='100' Foreground='{StaticResource BrushProgressMint}' Background='#1A1A1A' BorderThickness='0' Margin='0,0,0,8'/>
+                                            <Grid Margin='0,0,0,10'>
+                                                <TextBlock Name='txtDebloatProgressDetail' Text='' FontSize='11' Foreground='#8A8A8A' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+                                                <TextBlock Name='txtDebloatProgressSummary' Text='' FontSize='11' Foreground='#C5C5C5' HorizontalAlignment='Right' VerticalAlignment='Center'/>
+                                            </Grid>
+                                            <ScrollViewer Height='150' VerticalScrollBarVisibility='Auto'>
+                                                <StackPanel Name='pnlDebloatProgressItems'/>
+                                            </ScrollViewer>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Debloat target list -->
+                                    <ScrollViewer Name='debloatScrollViewer' Grid.Row='2' VerticalScrollBarVisibility='Auto' Margin='0,0,0,12'>
+                                        <StackPanel Name='pnlDebloat'>
+                                            <TextBlock Text='Loading debloat catalogue...' FontSize='12' Foreground='#8A8A8A'/>
+                                        </StackPanel>
+                                    </ScrollViewer>
+
+                                    <!-- Action dock -->
+                                    <Border Grid.Row='3' Background='#222222' BorderBrush='#383838' BorderThickness='1' Padding='14,10' CornerRadius='6'>
+                                        <Grid>
+                                            <StackPanel VerticalAlignment='Center'>
+                                                <TextBlock Text='Selected Debloat Targets' FontSize='11' Foreground='#8A8A8A'/>
+                                                <TextBlock Name='txtDebloatSelection' Text='0 selected' FontSize='16' FontWeight='SemiBold' Foreground='#FFFFFF'/>
+                                            </StackPanel>
+                                            <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' VerticalAlignment='Center'>
+                                                <CheckBox Name='chkDebloatDryRun' Content='Preview only (Dry Run)' IsChecked='True' FontSize='12' Margin='0,0,16,0' VerticalAlignment='Center'/>
+                                                <Button Name='btnDebloatRun' Content='Preview Debloat' Style='{StaticResource PrimaryBtn}' Padding='20,9' FontSize='13' IsEnabled='False'/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </TabItem>
+
+                        <!-- ================= TAB 5: AUTOMATION & ABOUT ================= -->
                         <TabItem>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -1127,6 +1207,44 @@ namespace OmniClean {
                     }
                 }
 
+                // Verifies that the shared debloat catalogue is embedded and
+                // parses, and that the runtime files the debloater needs are
+                // shipped next to the executable. CI runs this so a broken
+                // debloat.json - or a missing regfiles\ directory - can never
+                // ship inside the executable.
+                if (args != null && Array.IndexOf(args, "--validate-debloat") >= 0) {
+                    try {
+                        string catalogue = LoadDebloatJson();
+                        if (string.IsNullOrEmpty(catalogue)) {
+                            File.WriteAllText("debloat-validation.log",
+                                "DEBLOAT VALIDATION FAILED: the embedded catalogue is empty.\r\n");
+                            Environment.Exit(1);
+                        }
+
+                        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                        string[] required = {
+                            Path.Combine(baseDir, "debloat.ps1"),
+                            Path.Combine(baseDir, "regfiles")
+                        };
+                        foreach (string path in required) {
+                            if (!File.Exists(path) && !Directory.Exists(path)) {
+                                File.WriteAllText("debloat-validation.log",
+                                    "DEBLOAT VALIDATION FAILED: missing runtime file " + path + "\r\n");
+                                Environment.Exit(1);
+                            }
+                        }
+
+                        File.WriteAllText("debloat-validation.log",
+                            string.Format("OK: debloat catalogue embedded ({0} bytes), debloat.ps1 and regfiles\\ present.\r\n",
+                                catalogue.Length));
+                        Environment.Exit(0);
+                    } catch (Exception dx) {
+                        File.WriteAllText("debloat-validation.log",
+                            "DEBLOAT VALIDATION FAILED:\r\n" + dx.ToString());
+                        Environment.Exit(1);
+                    }
+                }
+
                 mainWindow = (Window)XamlReader.Parse(xaml);
 
                 // Native Windows 11 DWM Chrome: Rounded corners, Dark Mode, and Mica System Backdrop
@@ -1171,12 +1289,14 @@ namespace OmniClean {
                 btnNavLargeFiles = (Button)mainWindow.FindName("btnNavLargeFiles");
                 btnNavDuplicates = (Button)mainWindow.FindName("btnNavDuplicates");
                 btnNavStartup = (Button)mainWindow.FindName("btnNavStartup");
+                btnNavDebloat = (Button)mainWindow.FindName("btnNavDebloat");
                 btnNavSettings = (Button)mainWindow.FindName("btnNavSettings");
 
                 barNavCleaner = (Border)mainWindow.FindName("barNavCleaner");
                 barNavLargeFiles = (Border)mainWindow.FindName("barNavLargeFiles");
                 barNavDuplicates = (Border)mainWindow.FindName("barNavDuplicates");
                 barNavStartup = (Border)mainWindow.FindName("barNavStartup");
+                barNavDebloat = (Border)mainWindow.FindName("barNavDebloat");
                 barNavSettings = (Border)mainWindow.FindName("barNavSettings");
 
                 mainTabControl = (TabControl)mainWindow.FindName("mainTabControl");
@@ -1185,7 +1305,33 @@ namespace OmniClean {
                 btnNavLargeFiles.Click += (s, e) => SwitchTab(1);
                 btnNavDuplicates.Click += (s, e) => SwitchTab(2);
                 btnNavStartup.Click += (s, e) => SwitchTab(3);
-                btnNavSettings.Click += (s, e) => SwitchTab(4);
+                btnNavDebloat.Click += (s, e) => SwitchTab(4);
+                btnNavSettings.Click += (s, e) => SwitchTab(5);
+
+                // Windows Debloater
+                pnlDebloat = (StackPanel)mainWindow.FindName("pnlDebloat");
+                debloatScrollViewer = (ScrollViewer)mainWindow.FindName("debloatScrollViewer");
+                pnlDebloatProgressItems = (StackPanel)mainWindow.FindName("pnlDebloatProgressItems");
+                debloatProgressPanel = (Border)mainWindow.FindName("debloatProgressPanel");
+                debloatProgressBar = (ProgressBar)mainWindow.FindName("debloatProgressBar");
+                txtDebloatProgressLabel = (TextBlock)mainWindow.FindName("txtDebloatProgressLabel");
+                txtDebloatProgressCount = (TextBlock)mainWindow.FindName("txtDebloatProgressCount");
+                txtDebloatProgressDetail = (TextBlock)mainWindow.FindName("txtDebloatProgressDetail");
+                txtDebloatProgressSummary = (TextBlock)mainWindow.FindName("txtDebloatProgressSummary");
+                txtDebloatSelection = (TextBlock)mainWindow.FindName("txtDebloatSelection");
+                txtDebloatSummary = (TextBlock)mainWindow.FindName("txtDebloatSummary");
+                btnDebloatRun = (Button)mainWindow.FindName("btnDebloatRun");
+                btnDebloatSafe = (Button)mainWindow.FindName("btnDebloatSafe");
+                btnDebloatAll = (Button)mainWindow.FindName("btnDebloatAll");
+                btnDebloatNone = (Button)mainWindow.FindName("btnDebloatNone");
+                chkDebloatDryRun = (CheckBox)mainWindow.FindName("chkDebloatDryRun");
+
+                if (btnDebloatRun != null) btnDebloatRun.Click += (s, e) => StartDebloatAsync();
+                if (btnDebloatSafe != null) btnDebloatSafe.Click += (s, e) => { SelectDebloatSafePreset(); UpdateDebloatSelection(); };
+                if (btnDebloatAll != null) btnDebloatAll.Click += (s, e) => { SelectDebloatAll(); UpdateDebloatSelection(); };
+                if (btnDebloatNone != null) btnDebloatNone.Click += (s, e) => { SelectDebloatNone(); UpdateDebloatSelection(); };
+                if (chkDebloatDryRun != null) chkDebloatDryRun.Checked += (s, e) => UpdateDebloatSelection();
+                if (chkDebloatDryRun != null) chkDebloatDryRun.Unchecked += (s, e) => UpdateDebloatSelection();
 
                 // Sidebar Telemetry
                 txtSidebarCpu = (TextBlock)mainWindow.FindName("txtSidebarCpu");
@@ -1413,7 +1559,8 @@ namespace OmniClean {
             SetNavState(btnNavLargeFiles, barNavLargeFiles, index == 1);
             SetNavState(btnNavDuplicates, barNavDuplicates, index == 2);
             SetNavState(btnNavStartup, barNavStartup, index == 3);
-            SetNavState(btnNavSettings, barNavSettings, index == 4);
+            SetNavState(btnNavDebloat, barNavDebloat, index == 4);
+            SetNavState(btnNavSettings, barNavSettings, index == 5);
 
             if (index == 1 && allLargeFiles.Count == 0) {
                 ScanLargeFilesAsync();
@@ -1421,6 +1568,8 @@ namespace OmniClean {
                 ScanDuplicatesAsync();
             } else if (index == 3 && startupApps.Count == 0) {
                 ScanStartupAppsAsync();
+            } else if (index == 4 && !debloatCatalogueLoaded) {
+                LoadDebloatCatalogueAsync();
             }
         }
 

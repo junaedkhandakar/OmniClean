@@ -69,3 +69,23 @@ jobs:
             throw "Embedded taxonomy validation failed."
           }
           Get-Content taxonomy-validation.log
+
+      - name: Validate embedded debloat catalogue
+        shell: pwsh
+        run: |
+          # debloat.json is embedded the same way, and the debloater also
+          # needs debloat.ps1 and regfiles\ next to the executable. Both must
+          # be present before a release is cut.
+          $proc = Start-Process ".\OmniClean.exe" -ArgumentList "--validate-debloat" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            Get-Content debloat-validation.log -ErrorAction SilentlyContinue
+            throw "Embedded debloat validation failed."
+          }
+          Get-Content debloat-validation.log
+
+          if (-not (Test-Path "debloat.ps1")) {
+            throw "debloat.ps1 must sit next to the executable."
+          }
+          if (-not (Test-Path "regfiles")) {
+            throw "regfiles\ must sit next to the executable."
+          }

@@ -206,6 +206,65 @@
                     </div>
                 </div>
 
+                <!-- Windows Debloater Card -->
+                <div class="glass-card debloat-card">
+                    <div class="debloat-header">
+                        <div>
+                            <h2>Windows Debloater</h2>
+                            <p class="subtitle">Remove built-in bloat apps and disable telemetry, ads and tracking</p>
+                        </div>
+                        <div class="quick-selection">
+                            <button id="btn-debloat-safe" class="btn-subtle" type="button">Safe Preset</button>
+                            <button id="btn-debloat-all" class="btn-subtle" type="button">Select All</button>
+                            <button id="btn-debloat-none" class="btn-subtle" type="button">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="debloat-body">
+                        <div id="debloat-list" class="debloat-list" role="group" aria-label="Debloat targets">
+                            <div class="loading-state">
+                                <div class="spinner"></div>
+                                <span>Loading debloat catalogue...</span>
+                            </div>
+                        </div>
+
+                        <div class="debloat-actions">
+                            <label class="switch switch-labeled" title="Preview the debloat without changing anything">
+                                <input type="checkbox" id="toggle-debloat-dryrun" checked>
+                                <span class="slider round"></span>
+                                <span class="switch-text">Preview only</span>
+                            </label>
+                            <div class="debloat-action-meta">
+                                <span id="debloat-selection-text" class="debloat-selection-text">0 selected</span>
+                                <button id="btn-debloat-run" class="btn-primary" disabled>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                        <path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4z"/>
+                                    </svg>
+                                    <span>Preview Debloat</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live progress: replaces a log file with a real progress bar -->
+                    <div id="debloat-progress" class="debloat-progress" hidden>
+                        <div class="progress-header">
+                            <div class="progress-title-row">
+                                <span id="debloat-progress-label" class="progress-label">Preparing...</span>
+                                <span id="debloat-progress-count" class="progress-count">0 / 0</span>
+                            </div>
+                            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="debloat-progress-bar-wrap">
+                                <div id="debloat-progress-fill" class="progress-fill"></div>
+                            </div>
+                            <div class="progress-footer">
+                                <span id="debloat-progress-detail" class="progress-detail"></span>
+                                <span id="debloat-progress-summary" class="progress-summary"></span>
+                            </div>
+                        </div>
+                        <ul id="debloat-progress-items" class="progress-items" aria-live="polite" aria-label="Debloat results"></ul>
+                    </div>
+                </div>
+
                 <!-- Live Log Terminal Card -->
                 <div class="glass-card console-card">
                     <div class="console-header">
@@ -240,5 +299,6 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="app.js"></script>
+    <script src="debloat.js"></script>
 </body>
 </html>

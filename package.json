@@ -1,13 +1,13 @@
 {
   "name": "omniclean",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "OmniClean - Windows storage optimizer (web edition: Node.js backend, PowerShell engine, browser UI).",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -21,7 +21,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Junaed93/OmniClean.git"
+    "url": "git+https://github.com/junaedkhandakar/OmniClean.git"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
