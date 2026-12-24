@@ -37,13 +37,16 @@ foreach ($group in (Get-OmniCleanTaxonomy).groups) {
     foreach ($t in $group.targets) {
         $sizeMB = Get-OmniCleanTargetSizeMB $t
         $paths = @(Get-OmniCleanTargetPaths $t)
+        $tier = if ($t.PSObject.Properties.Name -contains 'tier' -and $t.tier) { [string]$t.tier } elseif ($t.opt_in) { 'C' } else { 'B' }
         $groupTargets += [PSCustomObject]@{
-            id      = $t.id
-            name    = $t.name
-            desc    = $t.desc
-            kind    = $t.kind
-            sizeMB  = $sizeMB
-            paths   = $paths
+            id       = $t.id
+            name     = $t.name
+            desc     = $t.desc
+            kind     = $t.kind
+            tier     = $tier
+            opt_in   = [bool]$t.opt_in
+            sizeMB   = $sizeMB
+            paths    = $paths
             detected = ($paths.Count -gt 0)
         }
     }

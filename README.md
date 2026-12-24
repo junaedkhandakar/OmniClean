@@ -1,6 +1,6 @@
 # OmniClean
 
-Version: 2.0.0
+Version: 3.0.0
 Universal Windows Storage Optimizer and Performance Utility.
 
 OmniClean is a native, lightweight Windows desktop application engineered to inspect system drives, reclaim disk space from redundant caches, discover large or duplicate files, trim idle memory working sets, and optimize overall system responsiveness. It ships as a single standalone executable with zero external runtime dependencies (native edition), plus an optional local web edition.
@@ -80,7 +80,7 @@ The capabilities matrix below describes the native edition in full; the web edit
    - Displays real-time operation timestamps and progress details in a built-in terminal console.
    - Provides `Clear` and `Export Log` actions to save cleanup histories and scan reports as standard text files.
 
-11. **Windows Debloater (v2.0.0)**
+11. **Windows Debloater**
     - Removes the built-in bloat that Windows 10/11 ships with: **39 privacy, ads and tracking tweaks** across 12 categories, plus **162 removable AppX applications** grouped by safety tier (Safe, Recommended, Third-Party).
     - Every tweak is backed by a paired apply/undo registry file in `regfiles/`, so a run can be reverted. A registry backup is written before the first change.
     - **Preview is the default.** The dry run reports exactly what *would* change without touching the machine; live changes require an explicit confirmation and Administrator rights for machine-wide tweaks.
@@ -97,6 +97,36 @@ The capabilities matrix below describes the native edition in full; the web edit
     - Large-file and duplicate scans can be stopped at any time with dedicated Stop buttons.
     - A single-instance guard prevents two OmniClean windows from scanning or cleaning concurrently.
     - Unhandled errors are captured to crash logs instead of closing silently.
+
+14. **Dashboard and Health Score (v3.0.0)**
+    - A home page that answers one question at a glance: is this machine healthy, and what is the safest thing to do about it.
+    - The 0-100 health score is explainable - free-space ratio, reclaimable cache size, startup load and memory pressure each list the exact points they cost, so the number is never a black box.
+    - Tiles cover drive capacity (drawn as a ring), reclaimable caches, the last cleanup result, startup impact, memory load and uptime.
+    - One primary action, **Quick Clean (Preview)**, selects the recommended preset and runs a non-destructive preview. A live cleanup still requires the usual confirmation.
+
+15. **Global Progress Strip with Cancel (v3.0.0)**
+    - Every long-running operation - storage scan, cleanup, large-file walk, duplicate hashing, debloat, uninstall and restore - reports into one shared progress hub.
+    - A strip docked under the title bar shows the operation, the current item, `n / total`, a percent bar, elapsed time and a single **Cancel** button.
+    - Only one operation runs at a time, so two scans can never compete. Cancelling leaves the UI in a clean, re-runnable state.
+    - Operations that previously had no progress now report it: the storage scan counts categories and running size, the large-file walk shows folders/files scanned, and the duplicate finder separates size grouping from SHA-256 hashing.
+
+16. **App Uninstaller with Leftovers (v3.0.0)**
+    - Lists installed programs from `HKLM`, `HKLM\WOW6432Node` and `HKCU` uninstall keys with publisher, version, size and install date, plus search and sort.
+    - Uninstalling runs the program's own registered command through `ProcessStartInfo` - never through a shell string - so a registry value can never become an arbitrary command line.
+    - **Leftover removal is always a separate step**: candidate folders and `Run` values are listed first, filtered through the existing protected-path guard, and deleted only after an explicit confirmation. Everything is written to a manifest.
+
+17. **Cleanup History and Reports (v3.0.0)**
+    - Every operation type (clean, debloat, uninstall, restore) appends to an index kept beside the manifests in `%APPDATA%\OmniClean\logs`.
+    - The History page filters by type and date range, totals the space reclaimed over time, shows the real per-item manifest lines, exports to CSV, opens the manifest and prunes old entries under a retention setting.
+
+18. **Restore Points and Undo (v3.0.0)**
+    - Creates a Windows System Restore point via `SRSetRestorePoint` before a destructive run when the user asks for one. When System Protection is off or Administrator rights are missing, the reason is reported - the operation is never blocked silently.
+    - Debloat tweaks applied by a live run can be reverted individually or as a whole, using the paired undo registry files already shipped in `regfiles/`.
+    - Startup entries parked under `HKCU\Software\OmniClean\DisabledStartup` can all be restored in one click.
+
+19. **Themes and Preferences (v3.0.0)**
+    - Dark, Light and System themes plus five accent colours, applied live. Every colour in the window resolves through `DynamicResource`, so a theme switch repaints the whole shell.
+    - Preferences (theme, accent, default dry-run, restore point before cleanup, history retention, startup page) persist to `%APPDATA%\OmniClean\settings.json`.
 
 ---
 
@@ -131,11 +161,11 @@ OmniClean is intentionally engineered with strict safety constraints to prevent 
 ## Technical Architecture
 
 - **Language**: C# 5 / .NET Framework 4.5+ (Natively pre-installed on Windows 10, Windows 11, and Windows Server).
-- **GUI Engine**: Windows Presentation Foundation (WPF) with dark theme and hardware acceleration (native DWM rounded corners and drop shadow on Windows 11).
-- **Source Layout**: Six partial-class files - `OmniClean.cs` (window, embedded XAML UI, and wiring), `OmniClean.Engine.cs` (cleanup pipeline and deletion audit trail), `OmniClean.Analysis.cs` (large files, duplicates, startup optimizer), `OmniClean.Taxonomy.cs` (taxonomy loader and a dependency-free JSON reader), `OmniClean.Resolvers.cs` (path resolution per target kind), `OmniClean.Debloat.cs` (debloater catalogue, presets, and live progress streaming).
+- **GUI Engine**: Windows Presentation Foundation (WPF) with a themeable design system (Dark / Light / System plus accent colours) and hardware acceleration (native DWM rounded corners and drop shadow on Windows 11).
+- **Source Layout**: Thirteen partial-class files - `OmniClean.cs` (window, embedded XAML UI, and wiring), `OmniClean.Engine.cs` (cleanup pipeline and deletion audit trail), `OmniClean.Analysis.cs` (large files, duplicates, startup optimizer), `OmniClean.Taxonomy.cs` (taxonomy loader and a dependency-free JSON reader), `OmniClean.Resolvers.cs` (path resolution per target kind), `OmniClean.Debloat.cs` (debloater catalogue, presets, and live progress streaming), `OmniClean.Theme.cs` (themeable brushes and persisted settings), `OmniClean.Progress.cs` (the shared progress hub), `OmniClean.Dashboard.cs` (home page and health score), `OmniClean.History.cs` (operation index and History page), `OmniClean.Restore.cs` (restore points and undo), `OmniClean.Uninstall.cs` (installed programs, uninstaller and leftovers).
 - **Shared Cleanup Taxonomy**: `targets.json` defines every cleanup target in 6 groups. The web engine reads it through `targets.ps1`, the native engine embeds it as a manifest resource, and `lib/taxonomy.js` reads it for the API allowlist. A category therefore cannot exist on one side only, and adding a new target needs no code change in either engine.
 - **Shared Debloat Catalogue**: `debloat.json` defines every debloat tweak and removable app. The web engine reads it through `debloat.ps1`, the native engine embeds it as a manifest resource, and `lib/debloat.js` reads it for the API allowlist. `regfiles/` holds the paired apply/undo registry files that every tweak references.
-- **Navigation Layout**: Left Sidebar navigation with active indicator bars and dedicated workspace canvas.
+- **Navigation Layout**: Left sidebar navigation with ten entries and active indicator bars, a global progress strip under the title bar, and a compact footer showing version, active theme and the last run.
 - **Interactive Feedback**: Dynamic card hover effects with illumination highlights.
 - **Binary Footprint**: ~234 KB standalone executable with embedded application icon, DPI-aware manifest (Per-Monitor V2), version metadata, and the shared cleanup taxonomy.
 - **External Dependencies**: Zero for the native executable. No NuGet dependencies, no Python runtime, and no Node.js runtime are required to build or run `OmniClean.exe` (Node.js is only needed for the optional Web Edition).
@@ -258,6 +288,7 @@ OmniClean follows a structured incremental release model:
 
 ### Release History
 
+- **v3.0.0** - New UI for the native edition: Dashboard with an explainable health score, a global progress strip with cancel for every long-running operation, cleanup history and CSV export, an app uninstaller with separate leftover removal, restore points and debloat undo, and Dark/Light/System themes with accent colours.
 - **v2.0.0** - Windows Debloater for both editions. 39 privacy/ads/tracking tweaks and 162 removable AppX apps from one shared catalogue, preview-by-default with confirmation, and a live progress bar replacing the log console.
 - **v1.2.0** - Shared cleanup taxonomy, whole-volume deep scan, and product site.
 - **v1.1.0** - Safety-first cleanup, drive support, and parity fixes.

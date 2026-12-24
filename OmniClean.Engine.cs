@@ -160,6 +160,9 @@ namespace OmniClean {
 
         static void RunScanAsync() {
             if (isScanning || isCleaning) return;
+            // One operation at a time: the hub owns the gate, so a scan can
+            // never start while a cleanup or a large-file walk is running.
+            if (!HubBegin("Scanning drive " + selectedDriveLetter + ":", categories.Count, true)) return;
             isScanning = true;
             btnRescan.IsEnabled = false;
             btnClean.IsEnabled = false;
@@ -167,7 +170,7 @@ namespace OmniClean {
 
             foreach (var c in categories) {
                 c.BadgeRef.Text = "...";
-                c.BadgeRef.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+                c.BadgeRef.Foreground = ThemeBrush("BrushTextMuted");
             }
 
             Log(string.Format("Scanning storage volume {0}: for cleanable caches...", selectedDriveLetter));
@@ -180,54 +183,32 @@ namespace OmniClean {
                     string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
                     string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 
+                    double runningTotalMB = 0;
+                    int step = 0;
+
                     foreach (var cat in categories) {
+                        if (IsHubCancelled()) break;
+
                         double size = 0;
                         bool installed = true;
 
                         try {
                             CleanupTarget target = FindTaxonomyTarget(cat.Id);
-
-                            if (target != null && target.Kind == "recycle") {
-                                size = 0;
-                                try {
-                                    SHQUERYRBINFO rbInfo = new SHQUERYRBINFO();
-                                    rbInfo.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
-                                    string root = selectedDriveLetter + @":\";
-                                    if (SHQueryRecycleBin(root, ref rbInfo) == 0) {
-                                        size = rbInfo.i64Size / (1024.0 * 1024.0);
-                                    } else {
-                                        size = GetDirectorySizeMB(selectedDriveLetter + @":\$Recycle.Bin");
-                                    }
-                                } catch { }
-                            } else if (target != null && target.Kind == "empty_dirs") {
-                                size = 0.5;
-                            } else {
-                                // Every remaining target kind resolves to a set
-                                // of folders. A target counts as "not detected"
-                                // when none of its folders exist on this
-                                // machine - that is how a category that does
-                                // not apply here (an AMD cache on an Intel
-                                // laptop) is reported honestly.
-                                var targetPaths = ResolveTargetPaths(target);
-                                if (targetPaths.Count == 0) {
-                                    installed = false;
-                                } else {
-                                    string mode = GetCleanupMode(target);
-                                    foreach (var p in targetPaths) {
-                                        if (mode == "icons_only") {
-                                            foreach (var f in GetIconCacheFiles(p)) {
-                                                size += GetFileSizeMB(f);
-                                            }
-                                        } else {
-                                            size += GetDirectorySizeMB(p);
-                                        }
-                                    }
-                                }
+                            if (target != null && target.Kind != "recycle" && target.Kind != "empty_dirs") {
+                                if (ResolveTargetPaths(target).Count == 0) installed = false;
                             }
+                            if (installed) size = MeasureTargetSizeMB(target);
                         } catch { }
 
                         cat.SizeMB = size;
                         cat.IsInstalled = installed;
+
+                        step++;
+                        runningTotalMB += installed ? size : 0;
+                        HubReport(step, categories.Count, "Scanning " + cat.Name,
+                            string.Format("{0} found so far", runningTotalMB > 1024
+                                ? string.Format("{0:F2} GB", runningTotalMB / 1024.0)
+                                : string.Format("{0:F1} MB", runningTotalMB)));
 
                         var capturedCat = cat;
                         double capturedSize = size;
@@ -235,27 +216,31 @@ namespace OmniClean {
                         mainWindow.Dispatcher.Invoke(new Action(() => {
                             if (!capturedInstalled) {
                                 capturedCat.BadgeRef.Text = "Not Detected";
-                                capturedCat.BadgeRef.Foreground = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
+                                capturedCat.BadgeRef.Foreground = ThemeBrush("BrushDisabledFg");
                                 capturedCat.CheckBoxRef.IsEnabled = false;
                                 capturedCat.CheckBoxRef.IsChecked = false;
                             } else if (capturedSize > 1024) {
                                 capturedCat.BadgeRef.Text = string.Format("{0:F2} GB", capturedSize / 1024.0);
-                                capturedCat.BadgeRef.Foreground = new SolidColorBrush(Color.FromRgb(0xC0, 0x84, 0xFC));
+                                capturedCat.BadgeRef.Foreground = ThemeBrush("BrushWarning");
                             } else if (capturedSize > 0.05) {
                                 capturedCat.BadgeRef.Text = string.Format("{0:F1} MB", capturedSize);
-                                capturedCat.BadgeRef.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+                                capturedCat.BadgeRef.Foreground = ThemeBrush("BrushAccent");
                             } else {
                                 capturedCat.BadgeRef.Text = "Clean";
-                                capturedCat.BadgeRef.Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81));
+                                capturedCat.BadgeRef.Foreground = ThemeBrush("BrushSuccess");
                             }
                         }));
                     }
                 } finally {
+                    bool cancelled = IsHubCancelled();
                     mainWindow.Dispatcher.Invoke(new Action(() => {
                         isScanning = false;
                         btnRescan.IsEnabled = true;
                         UpdateSelectedSize();
-                        Log("Scan completed.");
+                        Log(cancelled ? "Scan cancelled." : "Scan completed.");
+                        if (cancelled) HubFail("Scan cancelled - the sizes shown are partial.");
+                        else HubComplete("Scan complete.");
+                        RefreshDashboard();
                     }));
                 }
             }));
@@ -289,15 +274,32 @@ namespace OmniClean {
                 return;
             }
 
+            // The hub is the single busy gate: a cleanup can only start when
+            // nothing else owns it.
+            if (!HubBegin(isDryRun ? "Previewing cleanup" : "Cleaning storage", selectedCount, true)) {
+                MessageBox.Show(mainWindow, "Another operation is already running.",
+                    "OmniClean", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             isCleaning = true;
             btnClean.IsEnabled = false;
             btnClean.Content = "Cleaning in Progress...";
             bannerSuccess.Visibility = Visibility.Collapsed;
 
             BeginCleanManifest(isDryRun);
-            Log(isDryRun ? "Starting Safe Dry Run simulation (Preview Mode)..." : "Starting clean on selected targets...");
+            ResetCleanProgress(selectedCount, isDryRun);
+
+            // A restore point is taken before a live run when the user asked
+            // for one. It never blocks the cleanup: a failure is reported.
+            if (!isDryRun && appSettings.RestorePointBeforeClean) {
+                string note;
+                CreateRestorePoint("OmniClean cleanup", out note);
+                Log(note);
+            }
 
             Task.Run(new Action(() => {
+                bool fatalError = false;
                 try {
                     string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                     string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -305,11 +307,41 @@ namespace OmniClean {
                     string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
                     string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 
+                    int step = 0;
                     foreach (var cat in categories) {
                         // Check against the thread-safe set captured on UI thread; NEVER touch CheckBoxRef here!
                         if (!selectedIds.Contains(cat.Id)) continue;
 
-                        Log((isDryRun ? "[Simulate] " : "[Purging] ") + cat.Name);
+                        // Cancellation stops between categories, so a stopped
+                        // run always ends on a clean category boundary.
+                        if (IsHubCancelled()) break;
+
+                        step++;
+                        HubReport(step, selectedCount,
+                            (isDryRun ? "Previewing " : "Cleaning ") + cat.Name,
+                            string.Format("~{0:F1} MB", cat.SizeMB));
+                        int currentStep = step;
+                        string catName = cat.Name;
+                        double catSizeMB = cat.SizeMB;
+                        double beforeFreedMB = cleanFreedMB;
+                        long beforeFailed = cleanFailedCount;
+
+                        mainWindow.Dispatcher.BeginInvoke(new Action(() => {
+                            if (txtCleanProgressLabel != null) {
+                                txtCleanProgressLabel.Text = (isDryRun ? "Previewing " : "Cleaning ") + catName + "...";
+                            }
+                            if (txtCleanProgressCount != null) {
+                                txtCleanProgressCount.Text = currentStep + " / " + selectedCount;
+                            }
+                            if (txtCleanProgressDetail != null) {
+                                txtCleanProgressDetail.Text = isDryRun
+                                    ? string.Format("Checking ~{0:F1} MB", catSizeMB)
+                                    : string.Format("Removing ~{0:F1} MB of temporary files", catSizeMB);
+                            }
+                        }));
+
+                        string itemStatus = "ok";
+                        string itemMessage = "";
 
                         try {
                             CleanupTarget target = FindTaxonomyTarget(cat.Id);
@@ -355,23 +387,78 @@ namespace OmniClean {
                                     }
                                 }
                             } else {
-                                // Everything else is a "paths" or "gpu_cache"
-                                // target: resolve the folders the taxonomy
-                                // declares and clear them. Adding a new
-                                // category to targets.json therefore needs
-                                // no code change here.
-                                foreach (string path in ResolveTargetPaths(target)) {
-                                    CleanFolder(path, isDryRun);
+                                bool stoppedWu = false;
+                                if (!isDryRun && cat.Id == "win_update" && IsAdministrator()) {
+                                    try {
+                                        var pStop = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("net", "stop wuauserv") {
+                                            UseShellExecute = false,
+                                            CreateNoWindow = true,
+                                            RedirectStandardOutput = true,
+                                            RedirectStandardError = true
+                                        });
+                                        if (pStop != null) {
+                                            pStop.WaitForExit(15000);
+                                            stoppedWu = (pStop.ExitCode == 0);
+                                        }
+                                    } catch { }
+                                }
+                                try {
+                                    foreach (string path in ResolveTargetPaths(target)) {
+                                        CleanFolder(path, isDryRun);
+                                        if (!isDryRun && target != null && target.Cleanup == "remove_dir" && Directory.Exists(path)) {
+                                            try { Directory.Delete(path, true); } catch { }
+                                        }
+                                    }
+                                } finally {
+                                    if (stoppedWu) {
+                                        try {
+                                            var pStart = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("net", "start wuauserv") {
+                                                UseShellExecute = false,
+                                                CreateNoWindow = true,
+                                                RedirectStandardOutput = true,
+                                                RedirectStandardError = true
+                                            });
+                                            if (pStart != null) pStart.WaitForExit(15000);
+                                        } catch { }
+                                    }
                                 }
                             }
+                            double deltaMB = Math.Max(0, cleanFreedMB - beforeFreedMB);
+                            long deltaFailed = Math.Max(0, cleanFailedCount - beforeFailed);
+                            double remainingMB = isDryRun ? catSizeMB : MeasureTargetSizeMB(target);
+                            if (isDryRun) {
+                                itemStatus = catSizeMB > 0 ? "ok" : "skipped";
+                                itemMessage = catSizeMB > 0 ? string.Format("Would free ~{0:F1} MB", catSizeMB) : "Already clean";
+                            } else if (remainingMB > 0.05) {
+                                itemStatus = deltaMB > 0 ? "ok" : "skipped";
+                                itemMessage = string.Format("{0:F1} MB freed ({1:F1} MB remaining)", deltaMB, remainingMB);
+                            } else if (deltaFailed > 0 && deltaMB <= 0) {
+                                itemStatus = "skipped";
+                                itemMessage = "In use by running apps";
+                            } else if (deltaMB > 0) {
+                                itemStatus = "ok";
+                                itemMessage = string.Format("{0:F1} MB freed (0 MB remaining)", deltaMB);
+                            } else {
+                                itemStatus = "skipped";
+                                itemMessage = "Already clean";
+                            }
                         } catch (Exception ex) {
-                            Log("Warning: " + ex.Message);
+                            itemStatus = "failed";
+                            itemMessage = ex.Message;
                         }
+
+                        mainWindow.Dispatcher.BeginInvoke(new Action(() => {
+                            if (cleanProgressBar != null && selectedCount > 0) {
+                                cleanProgressBar.Value = Math.Max(0, Math.Min(100, (double)currentStep / selectedCount * 100.0));
+                            }
+                            AddCleanProgressItem(catName, itemStatus, itemMessage);
+                        }));
                     }
                 } catch (Exception ex) {
-                    Log("Cleanup error: " + ex.Message);
+                    fatalError = true;
                     Manifest("[FATAL] " + ex.ToString());
                 } finally {
+                    bool wasCancelled = IsHubCancelled();
                     mainWindow.Dispatcher.Invoke(new Action(() => {
                         isCleaning = false;
                         btnClean.Content = "⚡ Clean Selected Storage";
@@ -382,27 +469,144 @@ namespace OmniClean {
                         string summary = string.Format("{0} items removed, ~{1} freed, {2} failures", cleanDeletedCount, freedStr, cleanFailedCount);
                         EndCleanManifest(isDryRun ? "Preview finished - nothing was deleted." : "Summary: " + summary);
 
-                        if (isDryRun) {
-                            Log("Simulation finished. No files were modified (Dry Run active).");
-                        } else {
-                            Log("Cleanup finished: " + summary + ".");
-                            Log("Deletion manifest: " + lastCleanLogPath);
-                            if (cleanFailedCount > 0) {
-                                if (!IsAdministrator()) {
-                                    Log("Note: Some files could not be removed (in use by running apps, or system folders requiring Administrator privileges).");
-                                } else {
-                                    Log("Some items could not be removed (files currently locked by running applications) - see manifest for details.");
-                                }
-                            }
+                        if (cleanProgressBar != null) {
+                            cleanProgressBar.Value = fatalError ? cleanProgressBar.Value : 100;
+                            cleanProgressBar.Foreground = fatalError
+                                ? ThemeBrush("BrushDanger")
+                                : ThemeBrush("BrushSuccess");
                         }
+                        if (txtCleanProgressLabel != null) {
+                            txtCleanProgressLabel.Text = fatalError
+                                ? "Cleanup encountered an error"
+                                : (isDryRun ? "Preview complete" : "Cleanup complete");
+                        }
+                        if (txtCleanProgressCount != null) {
+                            txtCleanProgressCount.Text = selectedCount + " / " + selectedCount;
+                        }
+                        if (txtCleanProgressDetail != null) {
+                            txtCleanProgressDetail.Text = isDryRun
+                                ? "No files were deleted."
+                                : (cleanFailedCount > 0
+                                    ? "Some locked files were skipped because apps are using them."
+                                    : string.Format("{0} items removed.", cleanDeletedCount));
+                        }
+                        if (txtCleanProgressSummary != null) {
+                            txtCleanProgressSummary.Text = isDryRun ? "Preview only" : (freedStr + " freed");
+                        }
+
                         bannerSuccess.Visibility = Visibility.Visible;
                         txtSuccessMsg.Text = isDryRun
                             ? "Simulation complete (Dry Run): 0 files deleted. Uncheck 'Dry Run' to delete files."
                             : string.Format("Cleanup complete - {0} removed, {1} freed.", cleanDeletedCount, freedStr);
-                        RunScanAsync();
+
+                        // Every run is recorded, preview included, so the
+                        // History page and the dashboard always agree with the
+                        // manifests on disk.
+                        HistoryAdd("clean", isDryRun, isDryRun ? 0 : cleanDeletedCount, cleanFailedCount,
+                            isDryRun ? 0 : cleanFreedMB, lastCleanLogPath, summary);
+
+                        if (fatalError) HubFail("Cleanup stopped with an error.");
+                        else if (wasCancelled) HubFail("Cleanup cancelled.");
+                        else HubComplete(isDryRun ? "Preview complete - nothing was deleted." : summary);
+
+                        // A cancelled run stops here: re-scanning straight away
+                        // would replace the cancellation notice the user just
+                        // asked for.
+                        if (!wasCancelled) RunScanAsync();
                     }));
                 }
             }));
+        }
+
+        static void ResetCleanProgress(int total, bool isDryRun) {
+            if (cleanProgressPanel == null) return;
+            if (pnlCleanProgressItems != null) pnlCleanProgressItems.Children.Clear();
+            if (txtCleanProgressLabel != null) txtCleanProgressLabel.Text = isDryRun ? "Preparing preview..." : "Preparing cleanup...";
+            if (txtCleanProgressCount != null) txtCleanProgressCount.Text = "0 / " + total;
+            if (txtCleanProgressDetail != null) txtCleanProgressDetail.Text = "";
+            if (txtCleanProgressSummary != null) txtCleanProgressSummary.Text = "";
+            if (cleanProgressBar != null) {
+                cleanProgressBar.Value = 0;
+                cleanProgressBar.Foreground = ThemeBrush("BrushSuccess");
+            }
+        }
+
+        static void AddCleanProgressItem(string label, string status, string message) {
+            if (pnlCleanProgressItems == null) return;
+
+            string glyph = "•";
+            string brushKey = "BrushTextSecondary";
+            if (status == "ok") { glyph = "✓"; brushKey = "BrushSuccess"; }
+            else if (status == "failed") { glyph = "✕"; brushKey = "BrushDanger"; }
+            else if (status == "skipped") { glyph = "–"; brushKey = "BrushWarning"; }
+
+            var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var icon = new TextBlock {
+                Text = glyph,
+                Foreground = ThemeBrush(brushKey),
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Top
+            };
+            Grid.SetColumn(icon, 0);
+
+            var name = new TextBlock {
+                Text = label,
+                FontSize = 12,
+                Foreground = ThemeBrush("BrushTextSecondary"),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(name, 1);
+
+            var detail = new TextBlock {
+                Text = message,
+                FontSize = 11,
+                Foreground = ThemeBrush("BrushTextMuted"),
+                Margin = new Thickness(10, 0, 0, 0),
+                MaxWidth = 140,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(detail, 2);
+
+            row.Children.Add(icon);
+            row.Children.Add(name);
+            row.Children.Add(detail);
+            pnlCleanProgressItems.Children.Add(row);
+        }
+
+        static double MeasureTargetSizeMB(CleanupTarget target) {
+            if (target == null) return 0;
+            if (target.Kind == "recycle") {
+                try {
+                    SHQUERYRBINFO rbInfo = new SHQUERYRBINFO();
+                    rbInfo.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
+                    string root = selectedDriveLetter + @":\";
+                    if (SHQueryRecycleBin(root, ref rbInfo) == 0) {
+                        return rbInfo.i64Size / (1024.0 * 1024.0);
+                    }
+                    return GetDirectorySizeMB(selectedDriveLetter + @":\$Recycle.Bin");
+                } catch {
+                    return 0;
+                }
+            }
+            if (target.Kind == "empty_dirs") return 0.5;
+
+            double size = 0;
+            string mode = GetCleanupMode(target);
+            foreach (var p in ResolveTargetPaths(target)) {
+                if (mode == "icons_only") {
+                    foreach (var f in GetIconCacheFiles(p)) {
+                        size += GetFileSizeMB(f);
+                    }
+                } else {
+                    size += GetDirectorySizeMB(p);
+                }
+            }
+            return size;
         }
 
         static void CleanFolder(string path, bool isDryRun) {

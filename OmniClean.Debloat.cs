@@ -270,8 +270,8 @@ namespace OmniClean
 
         static Border MakeDebloatGroupHeader(string title, int count) {
             var border = new Border {
-                Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0x38, 0x38)),
+                Background = ThemeBrush("BrushInnerPanel"),
+                BorderBrush = ThemeBrush("BrushCardBorder"),
                 BorderThickness = new Thickness(0, 1, 0, 0),
                 Margin = new Thickness(0, 12, 0, 6),
                 Padding = new Thickness(10, 7, 10, 7)
@@ -280,7 +280,7 @@ namespace OmniClean
                 Text = title,
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF))
+                Foreground = ThemeBrush("BrushTitleText")
             };
             border.Child = tb;
             return border;
@@ -290,7 +290,7 @@ namespace OmniClean
             return new TextBlock {
                 Text = text,
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x8A, 0x8A, 0x8A)),
+                Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(0, 6, 0, 6),
                 TextWrapping = TextWrapping.Wrap
             };
@@ -309,14 +309,14 @@ namespace OmniClean
             stack.Children.Add(new TextBlock {
                 Text = label,
                 FontSize = 13,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+                Foreground = ThemeBrush("BrushTitleText"),
                 TextWrapping = TextWrapping.Wrap
             });
             if (!string.IsNullOrEmpty(meta)) {
                 stack.Children.Add(new TextBlock {
                     Text = meta,
                     FontSize = 11,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x8A, 0x8A, 0x8A))
+                    Foreground = ThemeBrush("BrushTextMuted")
                 });
             }
             Grid.SetColumn(stack, 1);
@@ -472,6 +472,15 @@ namespace OmniClean
                 return;
             }
 
+            // The hub owns the busy gate, so a debloat run can never overlap a
+            // cleanup or a scan.
+            if (!HubBegin(dryRun ? "Previewing debloat" : "Applying debloat",
+                    selectedFeatures.Count + selectedApps.Count, false)) {
+                MessageBox.Show(mainWindow, "Another operation is already running.",
+                    "OmniClean", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             isDebloating = true;
             UpdateDebloatSelection();
             ResetDebloatProgress();
@@ -558,6 +567,7 @@ namespace OmniClean
                         int total = GetInt(evt, "total");
                         string label = GetString(evt, "label");
                         string detail = GetString(evt, "detail");
+                        HubReport(step, total, label, detail);
                         mainWindow.Dispatcher.BeginInvoke(new Action(() => {
                             txtDebloatProgressLabel.Text = label;
                             txtDebloatProgressCount.Text = step + " / " + total;
@@ -600,6 +610,11 @@ namespace OmniClean
 
                 mainWindow.Dispatcher.BeginInvoke(new Action(() => {
                     DebloatFinish(success, error, applied, failed, skipped, backup);
+                    if (success && !dryRun) {
+                        // A live run feeds the Restore page so each applied
+                        // tweak can be reverted individually.
+                        RecordAppliedTweaks(features);
+                    }
                 }));
             }
         }
@@ -636,10 +651,10 @@ namespace OmniClean
             if (pnlDebloatProgressItems == null) return;
 
             string glyph = "•";
-            string color = "#C5C5C5";
-            if (status == "ok") { glyph = "✓"; color = "#6CCB5F"; }
-            else if (status == "failed") { glyph = "✕"; color = "#FF99A4"; }
-            else if (status == "skipped") { glyph = "–"; color = "#FCE100"; }
+            string brushKey = "BrushTextSecondary";
+            if (status == "ok") { glyph = "✓"; brushKey = "BrushSuccess"; }
+            else if (status == "failed") { glyph = "✕"; brushKey = "BrushDanger"; }
+            else if (status == "skipped") { glyph = "–"; brushKey = "BrushWarning"; }
 
             var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -648,18 +663,17 @@ namespace OmniClean
 
             var icon = new TextBlock {
                 Text = glyph,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xC5, 0xC5, 0xC5)),
+                Foreground = ThemeBrush(brushKey),
                 FontSize = 12,
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Top
             };
-            icon.Foreground = (Brush)new BrushConverter().ConvertFromString(color);
             Grid.SetColumn(icon, 0);
 
             var name = new TextBlock {
                 Text = label,
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD4)),
+                Foreground = ThemeBrush("BrushTextSecondary"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
             Grid.SetColumn(name, 1);
@@ -667,7 +681,7 @@ namespace OmniClean
             var detail = new TextBlock {
                 Text = message,
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x8A, 0x8A, 0x8A)),
+                Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(10, 0, 0, 0),
                 MaxWidth = 320,
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -686,8 +700,8 @@ namespace OmniClean
             if (debloatProgressBar != null) {
                 debloatProgressBar.Value = success ? 100 : debloatProgressBar.Value;
                 debloatProgressBar.Foreground = success
-                    ? (Brush)new BrushConverter().ConvertFromString("#6CCB5F")
-                    : (Brush)new BrushConverter().ConvertFromString("#FF99A4");
+                    ? ThemeBrush("BrushSuccess")
+                    : ThemeBrush("BrushDanger");
             }
             if (txtDebloatProgressLabel != null) {
                 txtDebloatProgressLabel.Text = success ? "Debloat complete" : "Debloat finished with errors";
@@ -705,6 +719,19 @@ namespace OmniClean
             }
 
             UpdateDebloatSelection();
+
+            bool dryRun = chkDebloatDryRun != null && chkDebloatDryRun.IsChecked == true;
+            string runSummary = applied + " applied";
+            if (skipped > 0) runSummary += ", " + skipped + " skipped";
+            if (failed > 0) runSummary += ", " + failed + " failed";
+
+            if (success) HubComplete(runSummary);
+            else HubFail(string.IsNullOrEmpty(error) ? "Debloat finished with errors." : error);
+
+            // A preview records what would have happened; a live run records
+            // what did. Both belong in the audit trail.
+            HistoryAdd("debloat", dryRun, dryRun ? 0 : applied, failed, 0, null,
+                (dryRun ? "Preview: " : "") + runSummary);
 
             string message = success
                 ? "Debloat finished successfully. " + applied + " target(s) applied."

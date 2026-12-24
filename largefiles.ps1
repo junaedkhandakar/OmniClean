@@ -28,12 +28,16 @@ $scanRoot = $root + '\'
 $minBytes = [int64]$MinSizeMB * 1MB
 $files = New-Object System.Collections.Generic.List[object]
 
-# Folders that are reported separately: they are usually system data and
-# deleting them is not a normal cleanup action.
+# Folders that are core Windows binaries or protected system areas:
+# skipping them at traversal time keeps Deep Scan fast and safe.
 $systemPrefixes = @(
     "$root\Windows\WinSxS",
-    "$root\Windows\Installer",
+    "$root\Windows\System32",
+    "$root\Windows\SysWOW64",
     "$root\Windows\servicing",
+    "$root\Windows\assembly",
+    "$root\Windows\Microsoft.NET",
+    "$root\Windows\Installer",
     "$root\System Volume Information",
     "$root\$Recycle.Bin"
 )
@@ -74,6 +78,10 @@ while ($stack.Count -gt 0) {
                 }
 
                 if (($attr -band [System.IO.FileAttributes]::Directory) -ne 0) {
+                    if (-not $IncludeSystem -and (Test-IsSystemPath $entry)) {
+                        $skipped++
+                        continue
+                    }
                     $stack.Push($entry)
                     continue
                 }

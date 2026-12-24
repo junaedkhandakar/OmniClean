@@ -1376,6 +1376,32 @@ input:focus-visible + .slider {
 
 /* ---- Live progress bar ---- */
 
+.tier-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.tier-badge.tier-a {
+    background: rgba(108, 203, 95, 0.16);
+    color: var(--status-success);
+}
+
+.tier-badge.tier-b {
+    background: rgba(96, 205, 255, 0.14);
+    color: var(--accent-default);
+}
+
+.tier-badge.tier-c {
+    background: rgba(252, 225, 0, 0.14);
+    color: var(--status-caution);
+}
+
+.clean-progress,
 .debloat-progress {
     display: flex;
     flex-direction: column;

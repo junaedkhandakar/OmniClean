@@ -866,33 +866,53 @@ function Remove-OmniCleanEmptyDirs([string]$root) {
 function Remove-OmniCleanTarget($target) {
     $locked = 0
     $mode = Get-OmniCleanCleanupMode $target
+    $stoppedWu = $false
 
-    switch ($target.kind) {
-        'recycle' {
-            $locked += Remove-OmniCleanRecycleBin
-        }
-        'empty_dirs' {
-            foreach ($p in (Get-OmniCleanTempRoots)) {
-                $locked += Remove-OmniCleanEmptyDirs $p
-            }
-        }
-        'old_app_versions' {
-            foreach ($p in (Get-OmniCleanTargetPaths $target)) {
-                $locked += Remove-OmniCleanPath $p
-            }
-        }
-        default {
-            foreach ($p in (Get-OmniCleanTargetPaths $target)) {
-                if ($mode -eq 'icons_only') {
-                    foreach ($f in (Get-OmniCleanIconCacheFiles $p)) {
-                        $locked += Remove-OmniCleanPath $f
-                    }
-                } elseif (Test-Path -LiteralPath $p -PathType Leaf) {
-                    $locked += Remove-OmniCleanPath $p
-                } else {
-                    $locked += Remove-OmniCleanChildren $p
+    if ($target.id -eq 'win_update') {
+        try {
+            $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+            if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+                $svc = Get-Service -Name 'wuauserv' -ErrorAction SilentlyContinue
+                if ($svc -and $svc.Status -eq 'Running') {
+                    Stop-Service -Name 'wuauserv' -Force -ErrorAction SilentlyContinue
+                    $stoppedWu = $true
                 }
             }
+        } catch { }
+    }
+
+    try {
+        switch ($target.kind) {
+            'recycle' {
+                $locked += Remove-OmniCleanRecycleBin
+            }
+            'empty_dirs' {
+                foreach ($p in (Get-OmniCleanTempRoots)) {
+                    $locked += Remove-OmniCleanEmptyDirs $p
+                }
+            }
+            'old_app_versions' {
+                foreach ($p in (Get-OmniCleanTargetPaths $target)) {
+                    $locked += Remove-OmniCleanPath $p
+                }
+            }
+            default {
+                foreach ($p in (Get-OmniCleanTargetPaths $target)) {
+                    if ($mode -eq 'icons_only') {
+                        foreach ($f in (Get-OmniCleanIconCacheFiles $p)) {
+                            $locked += Remove-OmniCleanPath $f
+                        }
+                    } elseif ($mode -eq 'remove_dir' -or (Test-Path -LiteralPath $p -PathType Leaf)) {
+                        $locked += Remove-OmniCleanPath $p
+                    } else {
+                        $locked += Remove-OmniCleanChildren $p
+                    }
+                }
+            }
+        }
+    } finally {
+        if ($stoppedWu) {
+            try { Start-Service -Name 'wuauserv' -ErrorAction SilentlyContinue } catch { }
         }
     }
 

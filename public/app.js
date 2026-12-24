@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectedSizeText = document.getElementById('selected-size-text');
     const btnClean = document.getElementById('btn-clean');
     const btnScan = document.getElementById('btn-scan');
+    const btnSelectSafe = document.getElementById('btn-select-safe');
     const btnSelectAll = document.getElementById('btn-select-all');
     const btnDeselectAll = document.getElementById('btn-deselect-all');
     const toggleDryRun = document.getElementById('toggle-dryrun');
@@ -34,8 +35,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const safetyAdmin = document.getElementById('safety-admin');
     const safetyNote = document.getElementById('safety-note');
 
-    const consoleOutput = document.getElementById('console-output');
-    const btnClearConsole = document.getElementById('btn-clear-console');
+    const cleanProgressPanel = document.getElementById('clean-progress');
+    const cleanProgressLabel = document.getElementById('clean-progress-label');
+    const cleanProgressCount = document.getElementById('clean-progress-count');
+    const cleanProgressFill = document.getElementById('clean-progress-fill');
+    const cleanProgressTrack = document.getElementById('clean-progress-bar-wrap');
+    const cleanProgressDetail = document.getElementById('clean-progress-detail');
+    const cleanProgressSummary = document.getElementById('clean-progress-summary');
+    const cleanProgressItems = document.getElementById('clean-progress-items');
     const toast = document.getElementById('toast');
 
     const btnScanLarge = document.getElementById('btn-scan-large');
@@ -76,14 +83,48 @@ document.addEventListener('DOMContentLoaded', () => {
         toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
     }
 
-    const LOG_TYPES = new Set(['system', 'success', 'warn', 'error']);
+    function resetCleanProgress(total, dryRun) {
+        cleanProgressPanel.hidden = false;
+        cleanProgressLabel.textContent = dryRun ? 'Preparing preview...' : 'Preparing cleanup...';
+        cleanProgressCount.textContent = `0 / ${total}`;
+        cleanProgressDetail.textContent = '';
+        cleanProgressSummary.textContent = '';
+        cleanProgressFill.className = 'progress-fill indeterminate';
+        cleanProgressFill.style.width = '0%';
+        cleanProgressTrack.setAttribute('aria-valuenow', '0');
+        cleanProgressItems.innerHTML = '';
+    }
 
-    function addLog(msg, type = 'info') {
-        const line = document.createElement('div');
-        line.className = 'log-line' + (LOG_TYPES.has(type) ? ` log-${type}` : '');
-        line.textContent = msg;
-        consoleOutput.appendChild(line);
-        consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    function setCleanProgressPercent(percent) {
+        const safe = Math.max(0, Math.min(100, percent));
+        cleanProgressFill.style.width = `${safe}%`;
+        cleanProgressTrack.setAttribute('aria-valuenow', String(Math.round(safe)));
+    }
+
+    function addCleanProgressItem(event) {
+        const li = document.createElement('li');
+        li.className = 'progress-item';
+
+        const icon = document.createElement('span');
+        icon.className = `pi-icon pi-${event.status || 'ok'}`;
+        icon.setAttribute('aria-hidden', 'true');
+        if (event.status === 'ok') icon.textContent = '\u2713';
+        else if (event.status === 'failed') icon.textContent = '\u2715';
+        else icon.textContent = '\u2013';
+
+        const label = document.createElement('span');
+        label.className = 'pi-label';
+        label.textContent = event.label || event.id || '';
+
+        const msg = document.createElement('span');
+        msg.className = 'pi-message';
+        msg.textContent = event.message || '';
+
+        li.appendChild(icon);
+        li.appendChild(label);
+        li.appendChild(msg);
+        cleanProgressItems.appendChild(li);
+        cleanProgressItems.scrollTop = cleanProgressItems.scrollHeight;
     }
 
     function setStatusDot(state) {
@@ -201,6 +242,13 @@ document.addEventListener('DOMContentLoaded', () => {
         details.className = 'item-details';
         const h4 = document.createElement('h4');
         h4.textContent = cat.name;
+
+        const tier = cat.tier || (cat.opt_in ? 'C' : 'B');
+        const tierBadge = document.createElement('span');
+        tierBadge.className = `tier-badge tier-${tier.toLowerCase()}`;
+        tierBadge.textContent = tier === 'A' ? 'Tier A \u00b7 Safe' : (tier === 'C' ? 'Tier C \u00b7 Review' : 'Tier B \u00b7 Cache');
+        h4.appendChild(tierBadge);
+
         const p = document.createElement('p');
         p.textContent = cat.desc;
         p.title = cat.desc;
@@ -324,6 +372,15 @@ document.addEventListener('DOMContentLoaded', () => {
             : 'Live mode permanently deletes the selected caches. Browsers stay signed in - passwords, cookies and history are never touched.';
     }
 
+    btnSelectSafe.addEventListener('click', () => {
+        selectedCategoryIds.clear();
+        currentCategories.forEach((c) => {
+            const tier = c.tier || (c.opt_in ? 'C' : 'B');
+            if (tier === 'A' && c.detected) selectedCategoryIds.add(c.id);
+        });
+        renderCategories();
+    });
+
     btnSelectAll.addEventListener('click', () => {
         selectedCategoryIds = new Set(
             currentCategories.filter((c) => c.detected).map((c) => c.id)
@@ -338,17 +395,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     toggleDryRun.addEventListener('change', () => {
         updateSelectedSummary();
-        addLog(
-            toggleDryRun.checked
-                ? '[Mode] Preview only - the next run will not delete anything.'
-                : '[Mode] Live deletion enabled - the next run will permanently remove files.',
-            toggleDryRun.checked ? 'system' : 'warn'
-        );
-    });
-
-    btnClearConsole.addEventListener('click', () => {
-        consoleOutput.innerHTML = '';
-        addLog('[Log cleared]', 'system');
     });
 
     // ---- deep storage analysis -------------------------------------------
@@ -427,7 +473,6 @@ document.addEventListener('DOMContentLoaded', () => {
         largeResults.hidden = true;
         largeStatus.textContent = `Deep-scanning ${driveSelect.value || 'C:'} for files above ${minSize} MB. This walks the whole volume and can take a few minutes...`;
         largeStatus.className = 'analysis-status running';
-        addLog(`[Deep Scan] Walking ${driveSelect.value || 'C:'} for files >= ${minSize} MB...`, 'system');
         setStatusDot('busy');
 
         try {
@@ -441,23 +486,19 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!ok) {
                 largeStatus.textContent = `Scan failed (${status}): ${data.error || 'unknown error'}`;
                 largeStatus.className = 'analysis-status error';
-                addLog(`[Deep Scan] Failed: ${data.error || status}`, 'error');
                 showToast('Deep scan failed.', 'error');
                 return;
             }
 
-            const found = (data.files || []).length;
             const totalMB = (data.types || []).reduce((sum, t) => sum + (t.sizeMB || 0), 0);
             largeStatus.textContent = `Scanned ${Number(data.scannedFiles).toLocaleString()} files in ${Number(data.scannedDirs).toLocaleString()} folders. Found ${data.totalFound} files above ${minSize} MB (${formatSize(totalMB)} across all types).`;
             largeStatus.className = 'analysis-status done';
 
             renderLargeResults(data);
-            addLog(`[Deep Scan] Complete: ${found} large files listed.`, 'success');
         } catch (err) {
             const reason = err.name === 'AbortError' ? 'timed out' : err.message;
             largeStatus.textContent = `Scan failed: ${reason}`;
             largeStatus.className = 'analysis-status error';
-            addLog(`[Deep Scan] Failed: ${reason}`, 'error');
             showToast('Deep scan failed.', 'error');
         } finally {
             btnScanLarge.disabled = false;
@@ -503,7 +544,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function fetchStatus({ silent = false } = {}) {
         if (!silent) {
-            addLog('[Scanning] Checking storage metrics and junk categories...', 'system');
             setStatusDot('busy');
         }
         btnScan.disabled = true;
@@ -513,9 +553,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!ok) {
                 setStatusDot('error');
-                addLog(`[Error] Scan failed (${status}): ${data.error || 'unknown error'}`, 'warn');
-                if (status === 403) {
-                    addLog('[Hint] Access denied - open the app via Launch.bat (http://127.0.0.1:4982).', 'warn');
+                if (!silent) {
+                    showToast(
+                        status === 403
+                            ? 'Access denied - open the app via Launch.bat.'
+                            : `Scan failed (${status}).`,
+                        'error'
+                    );
                 }
                 return;
             }
@@ -533,9 +577,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentCategories = data.categories;
                 currentGroups = Array.isArray(data.groups) ? data.groups : [];
                 // Keep the user's manual selection across rescans: only add
-                // newly detected junk, never drop what the user picked.
+                // newly detected Tier A/B junk, never auto-select Tier C (opt_in).
                 const detected = currentCategories
-                    .filter((c) => c.detected && c.sizeMB > DRY_RUN_THRESHOLD_MB)
+                    .filter((c) => c.detected && !c.opt_in && c.tier !== 'C' && c.sizeMB > DRY_RUN_THRESHOLD_MB)
                     .map((c) => c.id);
                 detected.forEach((id) => selectedCategoryIds.add(id));
                 renderCategories();
@@ -547,11 +591,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             setStatusDot('');
-            addLog('[Scan Complete] Storage status up to date.', 'success');
-        } catch (err) {
+        } catch {
             setStatusDot('error');
-            const reason = err.name === 'AbortError' ? 'timed out' : err.message;
-            addLog(`[Error] Failed to connect to optimizer service: ${reason}`, 'warn');
+            if (!silent) showToast('Failed to connect to optimizer service.', 'error');
         } finally {
             btnScan.disabled = false;
         }
@@ -585,7 +627,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     driveSelect.addEventListener('change', () => {
-        addLog(`[Drive] Switching report to ${driveSelect.value}.`, 'system');
         fetchStatus();
     });
 
@@ -621,7 +662,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const confirmed = await openDialog();
         if (!confirmed) {
-            addLog('[Cancelled] Cleanup was cancelled by the user.', 'warn');
             return;
         }
 
@@ -629,63 +669,134 @@ document.addEventListener('DOMContentLoaded', () => {
         btnClean.disabled = true;
         btnClean.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div> <span>Working...</span>';
         setStatusDot('busy');
-        addLog(
-            `[Starting Cleanup] ${dryRun ? 'Previewing' : 'Purging'} ${selectedCategoryIds.size} selected categories...`,
-            'system'
-        );
+        resetCleanProgress(categories.length, dryRun);
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), CLEAN_TIMEOUT_MS);
 
         try {
-            const { ok, status, data } = await fetchJSON('/api/clean', {
+            const response = await fetch('/api/clean/stream', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     categories: Array.from(selectedCategoryIds),
                     dryRun,
                     drive: driveSelect.value || 'C:'
-                })
-            }, CLEAN_TIMEOUT_MS);
+                }),
+                signal: controller.signal
+            });
 
-            if (status === 409) {
-                addLog('[Busy] A cleanup is already running.', 'warn');
+            if (response.status === 409) {
+                cleanProgressFill.className = 'progress-fill failed';
+                cleanProgressLabel.textContent = 'Another cleanup is already running';
                 showToast('A cleanup is already running.', 'error');
                 return;
             }
 
-            if (!ok) {
-                addLog(`[Error] Cleanup request failed (${status}): ${data.error || 'unknown error'}`, 'error');
+            if (!response.ok || !response.body) {
+                let errMsg = `Request failed (${response.status})`;
+                try {
+                    const data = await response.json();
+                    if (data && data.error) errMsg = data.error;
+                } catch { /* ignore */ }
+                cleanProgressFill.className = 'progress-fill failed';
+                cleanProgressLabel.textContent = 'Cleanup failed';
+                cleanProgressDetail.textContent = errMsg;
                 showToast('Cleanup request failed.', 'error');
                 return;
             }
 
-            (data.logs || []).forEach((line) => {
-                if (line.trim()) addLog(line, 'info');
-            });
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let doneEvent = null;
 
-            applyDisk(data.disk);
+            const handleEvent = (event) => {
+                if (!event || typeof event.type !== 'string') return;
+                switch (event.type) {
+                    case 'start':
+                        cleanProgressCount.textContent = `0 / ${event.total}`;
+                        cleanProgressFill.className = 'progress-fill indeterminate';
+                        cleanProgressLabel.textContent = dryRun ? 'Preparing preview...' : 'Preparing cleanup...';
+                        break;
+                    case 'progress': {
+                        const total = event.total || 1;
+                        const percent = (event.step / total) * 100;
+                        cleanProgressLabel.textContent = event.label || '';
+                        cleanProgressCount.textContent = `${event.step} / ${total}`;
+                        if (event.status === 'running') {
+                            cleanProgressFill.className = 'progress-fill indeterminate';
+                            setCleanProgressPercent(percent);
+                        } else {
+                            cleanProgressFill.className = 'progress-fill';
+                            setCleanProgressPercent(percent);
+                        }
+                        cleanProgressDetail.textContent = event.detail || '';
+                        break;
+                    }
+                    case 'item':
+                        addCleanProgressItem(event);
+                        break;
+                    case 'done': {
+                        doneEvent = event;
+                        cleanProgressFill.className = 'progress-fill' + (event.success ? ' done' : ' failed');
+                        setCleanProgressPercent(100);
+                        cleanProgressLabel.textContent = event.success
+                            ? (event.dryRun ? 'Preview complete' : 'Cleanup complete')
+                            : 'Cleanup finished with errors';
+                        if (event.total) {
+                            cleanProgressCount.textContent = `${event.total} / ${event.total}`;
+                        }
+                        if (event.dryRun) {
+                            cleanProgressSummary.textContent = `${event.processed || 0} checked`;
+                            cleanProgressDetail.textContent = 'No files were modified.';
+                        } else {
+                            const freedText = formatSize(event.freedMB || 0);
+                            cleanProgressSummary.textContent = event.failed
+                                ? `${freedText} freed, ${event.failed} failed`
+                                : `${freedText} freed`;
+                            cleanProgressDetail.textContent = event.error || 'Selected caches cleaned.';
+                        }
+                        if (event.disk) applyDisk(event.disk);
+                        break;
+                    }
+                }
+            };
 
-            if (data.success) {
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split(/\r?\n/);
+                buffer = lines.pop() ?? '';
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed) continue;
+                    try { handleEvent(JSON.parse(trimmed)); } catch { /* skip malformed line */ }
+                }
+            }
+            if (buffer.trim()) {
+                try { handleEvent(JSON.parse(buffer.trim())); } catch { /* skip */ }
+            }
+
+            if (doneEvent && doneEvent.success) {
                 showToast(
-                    data.dryRun
+                    doneEvent.dryRun
                         ? 'Preview finished - nothing was deleted.'
                         : 'Cleanup completed successfully!',
                     'success'
                 );
-                addLog(
-                    data.dryRun
-                        ? '[Success] Preview complete - no files were modified.'
-                        : '[Success] Selected storage cleaned successfully.',
-                    'success'
-                );
             } else {
-                // Never report a failed run as a success.
-                showToast('Cleanup finished with errors - check the log.', 'error');
-                addLog(`[Error] Cleanup reported a failure: ${data.error || 'see log above'}`, 'error');
+                showToast('Cleanup finished with errors.', 'error');
             }
         } catch (err) {
             const reason = err.name === 'AbortError' ? 'timed out' : err.message;
-            addLog(`[Error] Cleanup failed: ${reason}`, 'error');
+            cleanProgressFill.className = 'progress-fill failed';
+            cleanProgressLabel.textContent = 'Cleanup failed';
+            cleanProgressDetail.textContent = reason;
             showToast('Cleanup encountered an error.', 'error');
         } finally {
+            clearTimeout(timer);
             cleanInFlight = false;
             btnClean.innerHTML = CLEAN_BTN_HTML;
             updateSelectedSummary();
@@ -721,13 +832,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 isEnabled ? 'Auto-Clean scheduled every Sunday at 12:00 PM!' : 'Auto-Clean schedule removed.',
                 'success'
             );
-            addLog(`[Scheduler] Auto-clean ${isEnabled ? 'activated' : 'deactivated'} in Windows Task Scheduler.`, 'success');
         } catch (err) {
             toggleSchedule.checked = !isEnabled;
             scheduleVal.textContent = 'Error updating schedule';
             scheduleVal.style.color = 'var(--status-critical)';
-            showToast('Could not update the schedule.', 'error');
-            addLog(`[Scheduler Error] ${err.message}`, 'warn');
+            showToast(`Could not update the schedule: ${err.message}`, 'error');
         }
     });
 

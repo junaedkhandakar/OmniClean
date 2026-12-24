@@ -192,16 +192,12 @@ async function scanStatus(drive, forceFresh = false) {
     return data;
 }
 
-// Runs the debloat engine and reports every progress event as it happens.
-//
-// The engine writes one JSON object per line to stdout. Each line is parsed
-// and handed to onEvent, so the UI updates its progress bar while the run is
-// still in flight rather than after the whole thing finishes.
-function runDebloatStreaming(args, onEvent) {
+// Runs a PowerShell engine script and reports every JSON progress event as it happens.
+function runScriptStreaming(scriptPath, args, timeoutMs, label, onEvent) {
     return new Promise((resolve, reject) => {
         const child = spawn(
             'powershell.exe',
-            ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', DEBLOOT_SCRIPT, ...args],
+            ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, ...args],
             { cwd: __dirname, windowsHide: true }
         );
 
@@ -213,8 +209,8 @@ function runDebloatStreaming(args, onEvent) {
             if (settled) return;
             settled = true;
             try { child.kill(); } catch { /* already gone */ }
-            reject(new Error(`Debloat timed out after ${Math.round(DEBLOAT_TIMEOUT_MS / 1000)}s`));
-        }, DEBLOAT_TIMEOUT_MS);
+            reject(new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`));
+        }, timeoutMs);
 
         child.stdout.setEncoding('utf8');
         child.stdout.on('data', (chunk) => {
@@ -263,12 +259,20 @@ function runDebloatStreaming(args, onEvent) {
                 resolve({ code, stderr: stderrBuf });
             } else {
                 reject(new Error(
-                    `Debloat engine exited with code ${code}` +
+                    `${label} engine exited with code ${code}` +
                     (stderrBuf.trim() ? `: ${stderrBuf.trim().slice(0, 400)}` : '')
                 ));
             }
         });
     });
+}
+
+function runDebloatStreaming(args, onEvent) {
+    return runScriptStreaming(DEBLOOT_SCRIPT, args, DEBLOAT_TIMEOUT_MS, 'Debloat', onEvent);
+}
+
+function runCleanStreaming(args, onEvent) {
+    return runScriptStreaming(CLEANER_SCRIPT, args, CLEAN_TIMEOUT_MS, 'Cleanup', onEvent);
 }
 
 // ---- request handling ----------------------------------------------------
@@ -324,8 +328,8 @@ async function handleRequest(req, res) {
         return;
     }
 
-    // 4. API: Clean
-    if (url.pathname === '/api/clean' && req.method === 'POST') {
+    // 4. API: Clean (JSON summary + streaming NDJSON)
+    if ((url.pathname === '/api/clean' || url.pathname === '/api/clean/stream') && req.method === 'POST') {
         let data;
         try {
             const body = await readBody(req);
@@ -361,6 +365,56 @@ async function handleRequest(req, res) {
         }
 
         cleanInProgress = true;
+
+        if (url.pathname === '/api/clean/stream') {
+            res.writeHead(200, {
+                'Content-Type': 'application/x-ndjson; charset=utf-8',
+                'Cache-Control': 'no-store',
+                'X-Content-Type-Options': 'nosniff'
+            });
+
+            let lastDone = null;
+            try {
+                const args = ['-Categories', categories.join(','), '-Drive', drive, '-JsonEvents'];
+                if (dryRun) args.push('-DryRun');
+
+                await runCleanStreaming(args, (event) => {
+                    if (event && event.type === 'done') {
+                        lastDone = event;
+                    } else {
+                        res.write(JSON.stringify(event) + '\n');
+                    }
+                });
+
+                invalidateStatusCache();
+                let disk = {};
+                try {
+                    const scanData = await scanStatus(drive, true);
+                    disk = scanData.disk || {};
+                } catch { /* keep previous disk values */ }
+
+                const doneEvent = lastDone || {
+                    type: 'done',
+                    success: true,
+                    dryRun,
+                    total: categories.length,
+                    processed: categories.length,
+                    failed: 0,
+                    freedMB: 0
+                };
+                doneEvent.disk = disk;
+                res.write(JSON.stringify(doneEvent) + '\n');
+            } catch (err) {
+                try {
+                    res.write(JSON.stringify({ type: 'done', success: false, dryRun, error: err.message }) + '\n');
+                } catch { /* the client already disconnected */ }
+            } finally {
+                cleanInProgress = false;
+                res.end();
+            }
+            return;
+        }
+
         try {
             const args = ['-Categories', categories.join(','), '-Drive', drive];
             if (dryRun) args.push('-DryRun');

@@ -17,10 +17,40 @@ using Microsoft.Win32;
 namespace OmniClean {
     partial class Program {
         // ================= TAB 1: LARGE FILES FINDER =================
+        static bool IsCoreSystemDir(string path) {
+            if (string.IsNullOrEmpty(path) || path.Length < 4) return false;
+            string[] coreSuffixes = new[] {
+                @":\Windows\WinSxS",
+                @":\Windows\System32",
+                @":\Windows\SysWOW64",
+                @":\Windows\servicing",
+                @":\Windows\assembly",
+                @":\Windows\Microsoft.NET",
+                @":\Windows\Installer",
+                @":\System Volume Information",
+                @":\$Recycle.Bin"
+            };
+            for (int i = 0; i < coreSuffixes.Length; i++) {
+                if (path.IndexOf(coreSuffixes[i], StringComparison.OrdinalIgnoreCase) == 1) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         static void ScanLargeFilesAsync() {
+            // The hub is the single gate and owns cancellation, so this walk
+            // can never run alongside a cleanup or a duplicate scan.
+            if (!HubBegin("Scanning drive " + selectedDriveLetter + ": for large files", 0, true)) return;
+
             if (largeFilesCts != null) { try { largeFilesCts.Dispose(); } catch { } }
             largeFilesCts = new CancellationTokenSource();
             CancellationToken token = largeFilesCts.Token;
+
+            // The hub token is authoritative: it is what the global Cancel
+            // button trips, so the walk must observe it rather than only the
+            // page-local Stop button.
+            token = HubToken;
 
             btnScanLargeFiles.IsEnabled = false;
             btnScanLargeFiles.Content = "Scanning Drive...";
@@ -72,14 +102,24 @@ namespace OmniClean {
                             }
                         }
 
+                        // A whole-volume walk has no known total, so the strip
+                        // stays indeterminate and shows live counters instead.
+                        if (scannedDirs % 25 == 0) {
+                            HubReportIndeterminate("Scanning drive " + selectedDriveLetter + ":",
+                                string.Format("{0:N0} folders, {1:N0} files, {2} found - {3}",
+                                    scannedDirs, scannedFiles, found.Count, TrimPathForDisplay(current)));
+                        }
+
                         if (dirs != null) {
                             for (int i = 0; i < dirs.Length; i++) {
+                                string dirPath = dirs[i];
+                                if (IsCoreSystemDir(dirPath)) continue;
                                 // A junction or symlink can point back up the
                                 // tree; following it would loop forever.
                                 try {
-                                    if (IsReparsePoint(new DirectoryInfo(dirs[i]))) continue;
+                                    if (IsReparsePoint(new DirectoryInfo(dirPath))) continue;
                                 } catch { continue; }
-                                stack.Push(dirs[i]);
+                                stack.Push(dirPath);
                             }
                         }
 
@@ -98,11 +138,22 @@ namespace OmniClean {
                     btnStopLargeFiles.Visibility = Visibility.Collapsed;
                     if (cancelled) {
                         txtLargeFilesSummary.Text = "Scan cancelled by user. Results discarded - run the scan again when ready.";
+                        HubFail("Large-file scan cancelled - results discarded.");
                     } else {
                         ApplyLargeFileFilter(currentMinLargeFileBytes, scannedDirs, scannedFiles);
+                        HubComplete(string.Format("{0} large file(s) found in {1:N0} folders.", allLargeFiles.Count, scannedDirs));
                     }
                 }));
             }));
+        }
+
+        // Long paths are trimmed from the left so the interesting tail - the
+        // folder being walked - stays readable in the progress strip.
+        static string TrimPathForDisplay(string path) {
+            if (string.IsNullOrEmpty(path)) return "";
+            const int maxLength = 60;
+            if (path.Length <= maxLength) return path;
+            return "..." + path.Substring(path.Length - maxLength);
         }
 
         static void ApplyLargeFileFilter(long minBytes) {
@@ -124,7 +175,7 @@ namespace OmniClean {
             if (filtered.Count == 0) {
                 TextBlock empty = new TextBlock();
                 empty.Text = "No large files matching this filter were found in scanned folders.";
-                empty.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+                empty.Foreground = ThemeBrush("BrushTextMuted");
                 empty.Margin = new Thickness(0, 20, 0, 0);
                 pnlLargeFiles.Children.Add(empty);
                 return;
@@ -155,8 +206,8 @@ namespace OmniClean {
 
                 // Extension Badge
                 Border extBadge = new Border();
-                extBadge.Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1B, 0x4B));
-                extBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(0x63, 0x66, 0xF1));
+                extBadge.Background = ThemeBrush("BrushInnerPanel");
+                extBadge.BorderBrush = ThemeBrush("BrushAccent");
                 extBadge.BorderThickness = new Thickness(1);
                 extBadge.CornerRadius = new CornerRadius(6);
                 extBadge.Padding = new Thickness(6, 4, 6, 4);
@@ -167,7 +218,7 @@ namespace OmniClean {
                 txtExt.Text = string.IsNullOrEmpty(item.Extension) ? "FILE" : item.Extension;
                 txtExt.FontSize = 10;
                 txtExt.FontWeight = FontWeights.Bold;
-                txtExt.Foreground = new SolidColorBrush(Color.FromRgb(0xA5, 0xB4, 0xFC));
+                txtExt.Foreground = ThemeBrush("BrushAccent");
                 extBadge.Child = txtExt;
 
                 Grid.SetColumn(extBadge, 0);
@@ -177,13 +228,13 @@ namespace OmniClean {
                 TextBlock name = new TextBlock();
                 name.Text = item.FileName;
                 name.FontWeight = FontWeights.Bold;
-                name.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+                name.Foreground = ThemeBrush("BrushTitleText");
                 name.FontSize = 13;
 
                 TextBlock path = new TextBlock();
                 path.Text = item.FilePath;
                 path.FontSize = 11;
-                path.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+                path.Foreground = ThemeBrush("BrushTextMuted");
                 path.TextTrimming = TextTrimming.CharacterEllipsis;
                 path.MaxWidth = 550;
 
@@ -197,8 +248,8 @@ namespace OmniClean {
                 rightSp.VerticalAlignment = VerticalAlignment.Center;
 
                 Border sizeBadge = new Border();
-                sizeBadge.Background = new SolidColorBrush(Color.FromRgb(0x23, 0x1B, 0x4D));
-                sizeBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(0x4C, 0x3F, 0x9E));
+                sizeBadge.Background = ThemeBrush("BrushInnerPanel");
+                sizeBadge.BorderBrush = ThemeBrush("BrushCardBorder");
                 sizeBadge.BorderThickness = new Thickness(1);
                 sizeBadge.Padding = new Thickness(10, 4, 10, 4);
                 sizeBadge.CornerRadius = new CornerRadius(11);
@@ -206,7 +257,7 @@ namespace OmniClean {
 
                 TextBlock txtSize = new TextBlock();
                 txtSize.Text = item.SizeMB > 1024 ? string.Format("{0:F2} GB", item.SizeMB / 1024.0) : string.Format("{0:F0} MB", item.SizeMB);
-                txtSize.Foreground = new SolidColorBrush(Color.FromRgb(0xC0, 0x84, 0xFC));
+                txtSize.Foreground = ThemeBrush("BrushAccent");
                 txtSize.FontWeight = FontWeights.Bold;
                 txtSize.FontSize = 11;
                 sizeBadge.Child = txtSize;
@@ -214,10 +265,10 @@ namespace OmniClean {
                 Button btnShow = new Button();
                 btnShow.Style = (Style)mainWindow.TryFindResource("SecondaryBtn");
                 btnShow.Content = "Open Folder";
-                btnShow.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x20, 0x32));
-                btnShow.Foreground = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+                btnShow.Background = ThemeBrush("BrushButtonBg");
+                btnShow.Foreground = ThemeBrush("BrushTitleText");
                 btnShow.BorderThickness = new Thickness(1);
-                btnShow.BorderBrush = new SolidColorBrush(Color.FromRgb(0x22, 0x2F, 0x48));
+                btnShow.BorderBrush = ThemeBrush("BrushButtonBorder");
                 btnShow.Padding = new Thickness(10, 4, 10, 4);
                 btnShow.FontSize = 11;
                 btnShow.Cursor = Cursors.Hand;
@@ -229,8 +280,8 @@ namespace OmniClean {
                 Button btnDeleteFile = new Button();
                 btnDeleteFile.Style = (Style)mainWindow.TryFindResource("SecondaryBtn");
                 btnDeleteFile.Content = "Delete";
-                btnDeleteFile.Background = new SolidColorBrush(Color.FromRgb(0x3B, 0x18, 0x22));
-                btnDeleteFile.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
+                btnDeleteFile.Background = ThemeBrush("BrushButtonBg");
+                btnDeleteFile.Foreground = ThemeBrush("BrushDanger");
                 btnDeleteFile.BorderThickness = new Thickness(0);
                 btnDeleteFile.Padding = new Thickness(10, 4, 10, 4);
                 btnDeleteFile.FontSize = 11;
@@ -272,9 +323,13 @@ namespace OmniClean {
         }
 
         static void ScanDuplicatesAsync() {
+            if (!HubBegin("Scanning for duplicates", 0, true)) return;
+
             if (duplicatesCts != null) { try { duplicatesCts.Dispose(); } catch { } }
             duplicatesCts = new CancellationTokenSource();
             CancellationToken token = duplicatesCts.Token;
+
+            token = HubToken;
 
             btnScanDuplicates.IsEnabled = false;
             btnScanDuplicates.Content = "Scanning Duplicates...";
@@ -304,6 +359,8 @@ namespace OmniClean {
                                     if (fi.Length > 512 * 1024) { // > 512 KB
                                         if (!sizeMap.ContainsKey(fi.Length)) sizeMap[fi.Length] = new List<FileInfo>();
                                         sizeMap[fi.Length].Add(fi);
+                                        HubReportIndeterminate("Grouping candidates by size",
+                                            string.Format("{0} file(s) in {1}", sizeMap[fi.Length].Count, fi.DirectoryName));
                                     }
                                 } catch { }
                             }
@@ -312,12 +369,15 @@ namespace OmniClean {
                 }
 
                 var matchedGroups = new List<DuplicateFileGroup>();
+                long hashedFiles = 0;
                 foreach (var pair in sizeMap) {
                     if (token.IsCancellationRequested) { cancelled = true; break; }
                     if (pair.Value.Count > 1) {
                         var hashMap = new Dictionary<string, List<string>>();
                         foreach (var fi in pair.Value) {
                             if (token.IsCancellationRequested) { cancelled = true; break; }
+                            HubReportIndeterminate("Hashing candidates (SHA-256)",
+                                string.Format("{0:N0} file(s) hashed - {1}", ++hashedFiles, fi.Name));
                             string h = GetFileHash(fi.FullName);
                             if (!hashMap.ContainsKey(h)) hashMap[h] = new List<string>();
                             hashMap[h].Add(fi.FullName);
@@ -345,6 +405,7 @@ namespace OmniClean {
 
                     if (cancelled) {
                         txtDuplicatesSummary.Text = "Scan cancelled by user. Results discarded - run the scan again when ready.";
+                        HubFail("Duplicate scan cancelled - results discarded.");
                         return;
                     }
 
@@ -356,11 +417,12 @@ namespace OmniClean {
                     string wastedStr = wastedMB > 1024 ? string.Format("{0:F2} GB", wastedMB / 1024.0) : string.Format("{0:F1} MB", wastedMB);
 
                     txtDuplicatesSummary.Text = string.Format("Found {0} duplicate groups ({1} redundant storage can be recovered).", matchedGroups.Count, wastedStr);
+                    HubComplete(string.Format("{0} duplicate group(s), {1} recoverable.", matchedGroups.Count, wastedStr));
 
                     if (matchedGroups.Count == 0) {
                         TextBlock empty = new TextBlock();
                         empty.Text = "Zero duplicate files found. Scanned directories are clean.";
-                        empty.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+                        empty.Foreground = ThemeBrush("BrushTextMuted");
                         empty.Margin = new Thickness(0, 20, 0, 0);
                         pnlDuplicates.Children.Add(empty);
                         return;
@@ -383,14 +445,14 @@ namespace OmniClean {
                         grpTitle.Text = string.Format("Matched Size: {0:F1} MB • Hash: {1}...", group.SizeMB, group.Hash.Substring(0, Math.Min(12, group.Hash.Length)));
                         grpTitle.FontWeight = FontWeights.Bold;
                         grpTitle.FontSize = 12;
-                        grpTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+                        grpTitle.Foreground = ThemeBrush("BrushTextSecondary");
                         headerGrid.Children.Add(grpTitle);
                         groupSp.Children.Add(headerGrid);
 
                         for (int i = 0; i < group.FilePaths.Count; i++) {
                             string p = group.FilePaths[i];
                             Border itemCard = new Border();
-                            itemCard.Background = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x2B));
+                            itemCard.Background = ThemeBrush("BrushInnerPanel");
                             itemCard.Padding = new Thickness(10, 6, 10, 6);
                             itemCard.Margin = new Thickness(0, 0, 0, 4);
                             itemCard.CornerRadius = new CornerRadius(6);
@@ -402,7 +464,7 @@ namespace OmniClean {
                             TextBlock itemPath = new TextBlock();
                             itemPath.Text = (i == 0 ? "🛡️ [ORIGINAL] " : "📑 [COPY] ") + p;
                             itemPath.FontSize = 11;
-                            itemPath.Foreground = (i == 0) ? new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99)) : new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+                            itemPath.Foreground = (i == 0) ? ThemeBrush("BrushSuccess") : ThemeBrush("BrushTextSecondary");
                             itemPath.TextTrimming = TextTrimming.CharacterEllipsis;
                             Grid.SetColumn(itemPath, 0);
                             itemGrid.Children.Add(itemPath);
@@ -410,8 +472,8 @@ namespace OmniClean {
                             Button btnDel = new Button();
                             btnDel.Style = (Style)mainWindow.TryFindResource("SecondaryBtn");
                             btnDel.Content = (i == 0 ? "Reveal" : "Delete");
-                            btnDel.Background = (i == 0) ? new SolidColorBrush(Color.FromRgb(0x16, 0x20, 0x32)) : new SolidColorBrush(Color.FromRgb(0x3B, 0x18, 0x22));
-                            btnDel.Foreground = (i == 0) ? new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)) : new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
+                            btnDel.Background = ThemeBrush("BrushButtonBg");
+                            btnDel.Foreground = (i == 0) ? ThemeBrush("BrushTitleText") : ThemeBrush("BrushDanger");
                             btnDel.BorderThickness = new Thickness(0);
                             btnDel.Padding = new Thickness(10, 2, 10, 2);
                             btnDel.FontSize = 10;
@@ -581,7 +643,7 @@ namespace OmniClean {
                     if (list.Count == 0) {
                         TextBlock empty = new TextBlock();
                         empty.Text = "No startup applications found in the registry.";
-                        empty.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+                        empty.Foreground = ThemeBrush("BrushTextMuted");
                         empty.Margin = new Thickness(0, 20, 0, 0);
                         pnlStartupApps.Children.Add(empty);
                         return;
@@ -613,13 +675,13 @@ namespace OmniClean {
                         TextBlock name = new TextBlock();
                         name.Text = app.Name;
                         name.FontWeight = FontWeights.Bold;
-                        name.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+                        name.Foreground = ThemeBrush("BrushTitleText");
                         name.FontSize = 13;
 
                         TextBlock cmd = new TextBlock();
                         cmd.Text = app.Command;
                         cmd.FontSize = 11;
-                        cmd.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+                        cmd.Foreground = ThemeBrush("BrushTextMuted");
                         cmd.TextTrimming = TextTrimming.CharacterEllipsis;
                         cmd.MaxWidth = 550;
 
@@ -630,10 +692,10 @@ namespace OmniClean {
 
                         Button btnToggle = new Button();
                         btnToggle.Content = "● ACTIVE";
-                        btnToggle.Background = new SolidColorBrush(Color.FromRgb(0x06, 0x4E, 0x3B));
-                        btnToggle.Foreground = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+                        btnToggle.Background = ThemeBrush("BrushButtonBg");
+                        btnToggle.Foreground = ThemeBrush("BrushSuccess");
                         btnToggle.BorderThickness = new Thickness(1);
-                        btnToggle.BorderBrush = new SolidColorBrush(Color.FromRgb(0x05, 0x96, 0x69));
+                        btnToggle.BorderBrush = ThemeBrush("BrushSuccess");
                         btnToggle.Padding = new Thickness(14, 5, 14, 5);
                         btnToggle.FontSize = 11;
                         btnToggle.FontWeight = FontWeights.Bold;
@@ -650,9 +712,9 @@ namespace OmniClean {
                                     ParkDisabledEntry(capturedApp.Name, capturedApp.Command, capturedApp.IsMachine);
                                     capturedApp.IsEnabled = false;
                                     btnToggle.Content = "○ DISABLED";
-                                    btnToggle.Background = new SolidColorBrush(Color.FromRgb(0x1F, 0x29, 0x37));
-                                    btnToggle.Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF));
-                                    btnToggle.BorderBrush = new SolidColorBrush(Color.FromRgb(0x37, 0x41, 0x51));
+                                    btnToggle.Background = ThemeBrush("BrushButtonBg");
+                                    btnToggle.Foreground = ThemeBrush("BrushTextMuted");
+                                    btnToggle.BorderBrush = ThemeBrush("BrushButtonBorder");
                                     Log("Disabled startup app: " + capturedApp.Name);
                                 } catch (Exception ex) {
                                     Log("Toggle error: " + ex.Message +
@@ -676,9 +738,9 @@ namespace OmniClean {
                                     capturedApp.IsMachine = machine;
                                     capturedApp.IsEnabled = true;
                                     btnToggle.Content = "● ACTIVE";
-                                    btnToggle.Background = new SolidColorBrush(Color.FromRgb(0x06, 0x4E, 0x3B));
-                                    btnToggle.Foreground = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
-                                    btnToggle.BorderBrush = new SolidColorBrush(Color.FromRgb(0x05, 0x96, 0x69));
+                                    btnToggle.Background = ThemeBrush("BrushButtonBg");
+                                    btnToggle.Foreground = ThemeBrush("BrushSuccess");
+                                    btnToggle.BorderBrush = ThemeBrush("BrushSuccess");
                                     Log("Enabled startup app: " + capturedApp.Name);
                                 } catch (Exception ex) {
                                     Log("Toggle error: " + ex.Message +

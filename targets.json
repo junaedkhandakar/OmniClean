@@ -12,7 +12,13 @@
   },
   "$cleanupModes": {
     "contents": "Delete everything inside the resolved folder (default).",
-    "icons_only": "Delete only the thumbnail / icon cache database files inside the resolved folder."
+    "icons_only": "Delete only the thumbnail / icon cache database files inside the resolved folder.",
+    "remove_dir": "Delete the resolved folder itself (used for staged updaters and leftover folders)."
+  },
+  "$tiers": {
+    "A": "Safe to delete immediately - temp files, staged updaters, crash dumps and superseded caches.",
+    "B": "Rebuildable caches - safe to clear, but apps will rebuild them on next launch.",
+    "C": "Review required - may contain offline state, large stores or user-installed toolchains."
   },
   "$flags": {
     "requires_admin": "The target usually needs Administrator rights to be cleaned.",
@@ -29,19 +35,22 @@
           "id": "recycle_bin",
           "name": "Recycle Bin",
           "desc": "Deleted files waiting to be purged",
+          "tier": "A",
           "kind": "recycle"
         },
         {
           "id": "temp_files",
           "name": "Temporary System & User Files",
           "desc": "Windows and application temp files",
+          "tier": "A",
           "kind": "paths",
           "paths": ["%TEMP%", "%WINDIR%\\Temp", "%LOCALAPPDATA%\\Temp", "%WINDIR%\\Prefetch"]
         },
         {
           "id": "win_update",
           "name": "Windows Update Downloads",
-          "desc": "Stale update payloads left after patching",
+          "desc": "Stale update payloads left after patching (stops wuauserv temporarily when elevated)",
+          "tier": "A",
           "kind": "paths",
           "requires_admin": true,
           "paths": ["%WINDIR%\\SoftwareDistribution\\Download", "%WINDIR%\\SoftwareDistribution\\DeliveryOptimization\\Cache"]
@@ -50,6 +59,7 @@
           "id": "win_delivery_opt",
           "name": "Delivery Optimization Cache",
           "desc": "Peer-to-peer update cache used by Windows Update",
+          "tier": "A",
           "kind": "paths",
           "requires_admin": true,
           "paths": ["%WINDIR%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"]
@@ -58,6 +68,7 @@
           "id": "win_logs",
           "name": "Windows Diagnostic & Event Logs",
           "desc": "Old CBS, DISM, setup and memory dump artifacts",
+          "tier": "A",
           "kind": "paths",
           "requires_admin": true,
           "paths": [
@@ -73,6 +84,7 @@
           "id": "crash_dumps",
           "name": "Crash Dumps & Error Reports",
           "desc": "User crash dumps and the Windows Error Reporting queue",
+          "tier": "A",
           "kind": "paths",
           "paths": [
             "%LOCALAPPDATA%\\CrashDumps",
@@ -124,6 +136,7 @@
           "id": "store_app_local_cache",
           "name": "Microsoft Store App Local Cache",
           "desc": "LocalCache of every installed Store / UWP app - a few apps keep game data here, so it is a separate opt-in",
+          "tier": "C",
           "kind": "glob",
           "opt_in": true,
           "roots": [
@@ -137,6 +150,7 @@
           "id": "empty_folders",
           "name": "Empty Temporary Directories",
           "desc": "Abandoned 0-byte folders left by uninstalled apps",
+          "tier": "A",
           "kind": "empty_dirs"
         }
       ]
@@ -239,8 +253,10 @@
         {
           "id": "browser_service_worker",
           "name": "Browser Service Worker Cache",
-          "desc": "Offline web app data of every Chromium profile",
+          "desc": "Offline web app data of every Chromium profile (clearing can reset PWA/offline state)",
+          "tier": "C",
           "kind": "glob",
+          "opt_in": true,
           "roots": [
             {
               "base": "%LOCALAPPDATA%\\Google\\Chrome\\User Data",
@@ -366,9 +382,28 @@
           ]
         },
         {
+          "id": "staged_updaters",
+          "name": "Staged App Updater Caches",
+          "desc": "Leftover *-updater and *.update-* folders staged by Electron and desktop app updaters",
+          "tier": "A",
+          "kind": "glob",
+          "cleanup": "remove_dir",
+          "roots": [
+            {
+              "base": "%LOCALAPPDATA%\\Programs",
+              "patterns": ["*.update-*"]
+            },
+            {
+              "base": "%LOCALAPPDATA%",
+              "patterns": ["*-updater"]
+            }
+          ]
+        },
+        {
           "id": "old_app_versions",
           "name": "Outdated App Versions",
           "desc": "Superseded application builds; the newest build of every app is always kept",
+          "tier": "A",
           "kind": "old_app_versions",
           "roots": ["%LOCALAPPDATA%\\CapCut\\Apps", "%LOCALAPPDATA%\\Discord\\packages"]
         },
@@ -418,13 +453,15 @@
         {
           "id": "dev_cache",
           "name": "Package Download Caches",
-          "desc": "npm, pip, yarn, NuGet, Cargo, Gradle, Go and Composer download caches - packages are re-downloaded on demand",
+          "desc": "npm, pip, uv, yarn, NuGet, Cargo, Gradle, Go and Composer download caches - global npm packages are never touched",
+          "tier": "B",
           "kind": "paths",
           "paths": [
             "%LOCALAPPDATA%\\npm-cache",
             "%APPDATA%\\npm-cache",
             "%LOCALAPPDATA%\\pip\\cache",
             "%LOCALAPPDATA%\\pypa\\pip\\cache",
+            "%LOCALAPPDATA%\\uv\\cache",
             "%APPDATA%\\Yarn\\Cache",
             "%LOCALAPPDATA%\\Yarn\\Cache",
             "%LOCALAPPDATA%\\NuGet\\Cache",
@@ -438,9 +475,24 @@
           ]
         },
         {
+          "id": "ai_tool_caches",
+          "name": "AI & CLI Runtime Caches",
+          "desc": "Codex runtimes and OpenCode ephemeral caches/logs (session database opencode.db is always preserved)",
+          "tier": "B",
+          "kind": "paths",
+          "paths": [
+            "%USERPROFILE%\\.cache\\codex-runtimes",
+            "%USERPROFILE%\\.cache\\opencode",
+            "%USERPROFILE%\\.local\\share\\opencode\\log",
+            "%USERPROFILE%\\.local\\share\\opencode\\worktree",
+            "%USERPROFILE%\\.local\\share\\opencode\\snapshot"
+          ]
+        },
+        {
           "id": "dev_stores",
           "name": "Package Stores (re-download required)",
           "desc": "Global package stores of NuGet, Gradle, Maven and pnpm - projects keep working, but the next build downloads the packages again",
+          "tier": "C",
           "kind": "paths",
           "opt_in": true,
           "paths": [
@@ -481,6 +533,7 @@
           "id": "android_cache",
           "name": "Android & Emulator Cache",
           "desc": "Android SDK system images and emulator scratch data",
+          "tier": "C",
           "kind": "paths",
           "opt_in": true,
           "paths": [

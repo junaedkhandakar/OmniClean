@@ -18,5 +18,11 @@ OmniClean.Analysis.cs
 OmniClean.Taxonomy.cs
 OmniClean.Resolvers.cs
 OmniClean.Debloat.cs
+OmniClean.Theme.cs
+OmniClean.Progress.cs
+OmniClean.Dashboard.cs
+OmniClean.History.cs
+OmniClean.Restore.cs
+OmniClean.Uninstall.cs
 /resource:targets.json,OmniClean.targets.json
 /resource:debloat.json,OmniClean.debloat.json

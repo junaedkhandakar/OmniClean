@@ -28,8 +28,10 @@ namespace OmniClean {
         public string Group { get; set; }
         public string GroupId { get; set; }
         public string[] Paths { get; set; }
-        // "contents" (default) or "icons_only".
+        // "contents" (default), "icons_only", or "remove_dir".
         public string Cleanup { get; set; }
+        // Risk tier: "A" (safe), "B" (rebuildable), "C" (review required).
+        public string Tier { get; set; }
         // Pattern based discovery roots (kind "glob").
         public CleanupRoot[] Roots { get; set; }
         // Application folder names (kind "editor_cache").
@@ -227,13 +229,17 @@ namespace OmniClean {
                         Name = GetString(obj, "name"),
                         Desc = GetString(obj, "desc"),
                         Kind = GetString(obj, "kind"),
-                        Cleanup = GetString(obj, "cleanup")
+                        Cleanup = GetString(obj, "cleanup"),
+                        Tier = GetString(obj, "tier")
                     };
 
                     target.Paths = GetStringArray(obj, "paths");
                     target.Apps = GetStringArray(obj, "apps");
                     target.RequiresAdmin = GetBool(obj, "requires_admin");
                     target.OptIn = GetBool(obj, "opt_in");
+                    if (string.IsNullOrEmpty(target.Tier)) {
+                        target.Tier = target.OptIn ? "C" : "B";
+                    }
 
                     // "roots" means two different things depending on the kind:
                     // a list of {base, patterns} objects for "glob" targets and

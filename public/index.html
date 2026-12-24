@@ -131,6 +131,7 @@
                             <p class="subtitle">Select junk files and caches to safely delete</p>
                         </div>
                         <div class="quick-selection">
+                            <button id="btn-select-safe" class="btn-subtle" type="button">Safe (Tier A)</button>
                             <button id="btn-select-all" class="btn-subtle" type="button">Select All</button>
                             <button id="btn-deselect-all" class="btn-subtle" type="button">Clear</button>
                         </div>
@@ -161,6 +162,24 @@
                                 <span>Preview Cleanup</span>
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Live cleaning progress: replaces the technical log terminal -->
+                    <div id="clean-progress" class="clean-progress" hidden>
+                        <div class="progress-header">
+                            <div class="progress-title-row">
+                                <span id="clean-progress-label" class="progress-label">Preparing...</span>
+                                <span id="clean-progress-count" class="progress-count">0 / 0</span>
+                            </div>
+                            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="clean-progress-bar-wrap">
+                                <div id="clean-progress-fill" class="progress-fill"></div>
+                            </div>
+                            <div class="progress-footer">
+                                <span id="clean-progress-detail" class="progress-detail"></span>
+                                <span id="clean-progress-summary" class="progress-summary"></span>
+                            </div>
+                        </div>
+                        <ul id="clean-progress-items" class="progress-items" aria-live="polite" aria-label="Cleaning results"></ul>
                     </div>
                 </div>
 
@@ -262,20 +281,6 @@
                             </div>
                         </div>
                         <ul id="debloat-progress-items" class="progress-items" aria-live="polite" aria-label="Debloat results"></ul>
-                    </div>
-                </div>
-
-                <!-- Live Log Terminal Card -->
-                <div class="glass-card console-card">
-                    <div class="console-header">
-                        <div class="console-title">
-                            <span class="console-dot" aria-hidden="true"></span>
-                            <span>Operation Logs</span>
-                        </div>
-                        <button id="btn-clear-console" class="btn-text" type="button">Clear Log</button>
-                    </div>
-                    <div id="console-output" class="console-output" role="log" aria-live="polite" aria-label="Operation log">
-                        <div class="log-line log-system">[Ready] Select targets, then run a preview cleanup.</div>
                     </div>
                 </div>
             </section>

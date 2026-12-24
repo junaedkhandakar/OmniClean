@@ -544,3 +544,35 @@ test('/api/clean defaults to dry run and reports that nothing was deleted', { sk
     assert.match(data.logs.join('\n'), /DRY RUN/i);
     assert.ok(Number.isFinite(data.disk.totalGB), 'the response must carry refreshed disk stats');
 });
+
+test('the browser UI replaces the operation log with a cleaning progress bar', async () => {
+    const page = await rawRequest({ path: '/' });
+    assert.equal(page.status, 200);
+    assert.match(page.body, /id="clean-progress"/);
+    assert.match(page.body, /id="clean-progress-fill"/);
+    assert.doesNotMatch(page.body, /id="console-output"/);
+});
+
+test('/api/clean/stream emits NDJSON progress events for a dry run', { skip: !isWin }, async () => {
+    const res = await rawRequest({
+        path: '/api/clean/stream',
+        method: 'POST',
+        body: JSON.stringify({ categories: ['temp_files'] })
+    });
+
+    assert.equal(res.status, 200);
+    assert.match(res.headers['content-type'], /application\/x-ndjson/);
+    const events = res.body
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => JSON.parse(line));
+
+    assert.ok(events.some((e) => e.type === 'start' && e.total === 1));
+    assert.ok(events.some((e) => e.type === 'progress' && e.step === 1));
+    assert.ok(events.some((e) => e.type === 'item' && e.id === 'temp_files'));
+    const done = events.find((e) => e.type === 'done');
+    assert.ok(done, 'stream must finish with a done event');
+    assert.equal(done.dryRun, true);
+    assert.equal(done.success, true);
+});
