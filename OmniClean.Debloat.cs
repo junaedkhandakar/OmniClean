@@ -278,7 +278,7 @@ namespace OmniClean
             };
             var tb = new TextBlock {
                 Text = title,
-                FontSize = 13,
+                FontSize = Tokens.FontBody,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText")
             };
@@ -289,7 +289,7 @@ namespace OmniClean
         static TextBlock MakeDebloatNote(string text) {
             return new TextBlock {
                 Text = text,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(0, 6, 0, 6),
                 TextWrapping = TextWrapping.Wrap
@@ -308,14 +308,14 @@ namespace OmniClean
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
                 Text = label,
-                FontSize = 13,
+                FontSize = Tokens.FontBody,
                 Foreground = ThemeBrush("BrushTitleText"),
                 TextWrapping = TextWrapping.Wrap
             });
             if (!string.IsNullOrEmpty(meta)) {
                 stack.Children.Add(new TextBlock {
                     Text = meta,
-                    FontSize = 11,
+                    FontSize = Tokens.FontCaption,
                     Foreground = ThemeBrush("BrushTextMuted")
                 });
             }
@@ -650,29 +650,28 @@ namespace OmniClean
         static void AddDebloatProgressItem(string label, string status, string message) {
             if (pnlDebloatProgressItems == null) return;
 
-            string glyph = "•";
+            string iconName = "info";
             string brushKey = "BrushTextSecondary";
-            if (status == "ok") { glyph = "✓"; brushKey = "BrushSuccess"; }
-            else if (status == "failed") { glyph = "✕"; brushKey = "BrushDanger"; }
-            else if (status == "skipped") { glyph = "–"; brushKey = "BrushWarning"; }
+            if (status == "ok") { iconName = "check"; brushKey = "BrushSuccess"; }
+            else if (status == "failed") { iconName = "close"; brushKey = "BrushDanger"; }
+            else if (status == "skipped") { iconName = "minus"; brushKey = "BrushWarning"; }
 
             var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var icon = new TextBlock {
-                Text = glyph,
-                Foreground = ThemeBrush(brushKey),
-                FontSize = 12,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Top
-            };
+            var icon = Icons.Create(iconName, ThemeBrush(brushKey));
+            icon.Width = Tokens.IconSmall;
+            icon.Height = Tokens.IconSmall;
+            icon.Margin = new Thickness(0, 2, 8, 0);
+            icon.VerticalAlignment = VerticalAlignment.Top;
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brushKey);
             Grid.SetColumn(icon, 0);
 
             var name = new TextBlock {
                 Text = label,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -680,7 +679,7 @@ namespace OmniClean
 
             var detail = new TextBlock {
                 Text = message,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(10, 0, 0, 0),
                 MaxWidth = 320,

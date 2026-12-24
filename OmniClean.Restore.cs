@@ -259,19 +259,19 @@ namespace OmniClean {
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
                 Text = point.Reason,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText"),
                 TextWrapping = TextWrapping.Wrap
             });
             stack.Children.Add(new TextBlock {
                 Text = string.Format("{0}  ·  {1}", point.Timestamp.ToString("yyyy-MM-dd HH:mm"), point.Operation),
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted")
             });
             stack.Children.Add(new TextBlock {
                 Text = point.Note,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = point.Succeeded ? ThemeBrush("BrushSuccess") : ThemeBrush("BrushDanger"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 0)
@@ -313,13 +313,13 @@ namespace OmniClean {
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
                 Text = feature.Label,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTitleText"),
                 TextWrapping = TextWrapping.Wrap
             });
             stack.Children.Add(new TextBlock {
                 Text = feature.RequiresAdmin ? feature.FeatureId + "  ·  needs Administrator" : feature.FeatureId,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted")
             });
             Grid.SetColumn(stack, 0);
@@ -329,7 +329,7 @@ namespace OmniClean {
                 Content = "Revert",
                 Style = (Style)mainWindow.TryFindResource("SecondaryBtn"),
                 Padding = new Thickness(12, 4, 12, 4),
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 VerticalAlignment = VerticalAlignment.Center
             };
             DebloatFeature captured = feature;

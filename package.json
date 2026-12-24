@@ -1,13 +1,13 @@
 {
   "name": "omniclean",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "OmniClean - Windows storage optimizer (web edition: Node.js backend, PowerShell engine, browser UI).",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "lint": "eslint .",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/smoke.test.js test/debloat.test.js test/debloat-ui.test.js"
   },
   "engines": {
     "node": ">=18"

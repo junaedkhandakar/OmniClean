@@ -272,7 +272,7 @@ namespace OmniClean {
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
                 Text = app.Name,
-                FontSize = 13,
+                FontSize = Tokens.FontBody,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText"),
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -286,7 +286,7 @@ namespace OmniClean {
 
             stack.Children.Add(new TextBlock {
                 Text = string.Join("  ·  ", meta.ToArray()),
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
@@ -295,7 +295,7 @@ namespace OmniClean {
 
             var size = new TextBlock {
                 Text = app.SizeMB > 0 ? FormatSize(app.SizeMB) : "--",
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushAccent"),
                 VerticalAlignment = VerticalAlignment.Center
@@ -633,7 +633,7 @@ namespace OmniClean {
                 row.Children.Add(check);
                 row.Children.Add(new TextBlock {
                     Text = (item.IsRegistryValue ? "[startup value] " : "[folder] ") + item.Path,
-                    FontSize = 11,
+                    FontSize = Tokens.FontCaption,
                     Foreground = ThemeBrush("BrushTextSecondary"),
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 620

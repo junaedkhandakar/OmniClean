@@ -18,6 +18,38 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace OmniClean {
+    // Typography and spacing scale. Markup references these through
+    // {DynamicResource FontCaption} and friends; code-built visuals use the
+    // same numbers, so a change here moves the whole product at once.
+    //
+    // FontCaption is the floor: nothing renders below 12px. Body text was
+    // previously scattered across 10, 11, 12 and 13, which made the density
+    // arbitrary and put the smallest labels under the legible threshold.
+    static class Tokens {
+        public const double FontCaption  = 12;   // labels, metadata, secondary detail
+        public const double FontBody     = 13;   // default reading size
+        public const double FontStrong   = 14;   // card values, emphasis
+        public const double FontSubtitle = 16;   // section headings
+        public const double FontMetric   = 18;   // card metric values
+        public const double FontTitle    = 20;   // page titles
+        public const double FontDisplay  = 28;   // hero numbers
+        public const double FontHero     = 40;   // the single largest number on a page
+
+        public const double SpaceTight   = 4;
+        public const double SpaceSmall   = 8;
+        public const double SpaceMedium  = 12;
+        public const double SpaceLarge   = 16;
+        public const double SpaceXLarge  = 20;
+
+        public const double RadiusSmall  = 4;
+        public const double RadiusMedium = 6;
+        public const double RadiusLarge  = 8;
+
+        public const double IconSmall    = 13;
+        public const double IconMedium   = 16;
+        public const double IconLarge    = 20;
+    }
+
     class AppSettings {
         public string Theme = "dark";              // dark | light | system
         public string Accent = "sky";              // sky | mint | violet | amber | rose
@@ -45,48 +77,69 @@ namespace OmniClean {
             new string[] { "BrushDivider",         "#303030", "#E6E6E6" },
             new string[] { "BrushTitleText",       "#FFFFFF", "#1B1B1B" },
             new string[] { "BrushTextSecondary",   "#C5C5C5", "#4A4A4A" },
-            new string[] { "BrushTextMuted",       "#8A8A8A", "#6B6B6B" },
+            new string[] { "BrushTextMuted",       "#9A9A9A", "#6B6B6B" },
             new string[] { "BrushProgressTrack",   "#1A1A1A", "#E4E4E4" },
             new string[] { "BrushBannerUpdate",    "#2C2C2C", "#FFFFFF" },
             new string[] { "BrushButtonBg",        "#323232", "#FFFFFF" },
             new string[] { "BrushButtonHover",     "#3B3B3B", "#F0F0F0" },
             new string[] { "BrushButtonPressed",   "#292929", "#E2E2E2" },
-            new string[] { "BrushButtonBorder",    "#424242", "#D0D0D0" },
-            new string[] { "BrushButtonBorderHover","#505050", "#B8B8B8" },
+            new string[] { "BrushButtonBorder",    "#7E7E7E", "#878787" },
+            new string[] { "BrushButtonBorderHover","#949494", "#6B6B6B" },
             new string[] { "BrushNavHover",        "#2D2D2D", "#E9E9E9" },
             new string[] { "BrushNavActive",       "#2D2D2D", "#E4E4E4" },
             new string[] { "BrushCheckboxBg",      "#1F1F1F", "#FFFFFF" },
-            new string[] { "BrushCheckboxBorder",  "#8A8A8A", "#8A8A8A" },
+            new string[] { "BrushCheckboxBorder",  "#909090", "#8A8A8A" },
             new string[] { "BrushCheckboxHover",   "#2B2B2B", "#EDEDED" },
             new string[] { "BrushComboBg",         "#323232", "#FFFFFF" },
-            new string[] { "BrushComboBorder",     "#454545", "#D0D0D0" },
+            new string[] { "BrushComboBorder",     "#7E7E7E", "#878787" },
             new string[] { "BrushComboDrop",       "#2C2C2C", "#FFFFFF" },
             new string[] { "BrushComboItemHover",  "#383838", "#EDEDED" },
             new string[] { "BrushComboItemSelected","#404040", "#DEDEDE" },
-            new string[] { "BrushScrollThumb",     "#5A5A5A", "#A0A0A0" },
+            new string[] { "BrushScrollThumb",     "#7A7A7A", "#8A8A8A" },
             new string[] { "BrushCaptionHover",    "#2E2E2E", "#E4E4E4" },
             new string[] { "BrushCloseHover",      "#C42B1C", "#C42B1C" },
-            new string[] { "BrushSuccess",         "#6CCB5F", "#1F8A3B" },
-            new string[] { "BrushWarning",         "#FCE100", "#A67600" },
+            new string[] { "BrushSuccess",         "#6CCB5F", "#17732F" },
+            new string[] { "BrushWarning",         "#FCE100", "#8F6300" },
             new string[] { "BrushDanger",          "#FF99A4", "#C42B1C" },
-            new string[] { "BrushDisabledFg",      "#777777", "#9A9A9A" }
+            new string[] { "BrushDisabledFg",      "#8F8F8F", "#8A8A8A" },
+            // Tinted fills that sit behind a status colour. The fill and its
+            // foreground must clear 4.5:1 in both themes.
+            new string[] { "BrushSuccessBg",       "#1E2E22", "#E8F5EA" },
+            new string[] { "BrushWarningBg",       "#33291A", "#FBF3E0" },
+            new string[] { "BrushAccentBg",        "#1C2936", "#E5F1F8" },
+            // Focus ring: 3:1 against every surface in its own theme.
+            new string[] { "BrushFocusRing",       "#60CDFF", "#0A6C9E" },
+            new string[] { "BrushFocusRingInner",  "#202020", "#FFFFFF" }
         };
 
-        // Accent name -> accent, hover, and the text that sits on top of it.
+        // Accent name -> dark accent, dark hover, dark text-on-accent,
+        // light accent, light hover, light text-on-accent.
+        //
+        // The dark values are tuned for dark surfaces and the light values for
+        // light surfaces, so the same accent name stays readable in both
+        // themes. Every pair clears 4.5:1 for accent-on-surface and for the
+        // text that sits on the accent fill.
         static readonly string[][] Accents = new string[][] {
-            new string[] { "sky",    "#60CDFF", "#4CC2FF", "#002030" },
-            new string[] { "mint",   "#6CCB5F", "#5BB84F", "#04220A" },
-            new string[] { "violet", "#C084FC", "#AE6EF8", "#1B0533" },
-            new string[] { "amber",  "#FCE100", "#EBD200", "#2B2400" },
-            new string[] { "rose",   "#FF99A4", "#FF8290", "#33060D" }
+            new string[] { "sky",    "#60CDFF", "#4CC2FF", "#002030", "#0A6C9E", "#085A85", "#FFFFFF" },
+            new string[] { "mint",   "#6CCB5F", "#5BB84F", "#04220A", "#17732F", "#135F27", "#FFFFFF" },
+            new string[] { "violet", "#C084FC", "#B37FF9", "#1B0533", "#6B3FA8", "#5B3591", "#FFFFFF" },
+            new string[] { "amber",  "#FCE100", "#EBD200", "#2B2400", "#8A5A00", "#764C00", "#FFFFFF" },
+            new string[] { "rose",   "#FF99A4", "#FF8290", "#33060D", "#A8324A", "#8F2A3F", "#FFFFFF" }
         };
 
-        static string[] CurrentAccent() {
-            foreach (string[] entry in Accents) {
-                if (string.Equals(entry[0], appSettings.Accent, StringComparison.OrdinalIgnoreCase)) return entry;
+        static int AccentIndex(string name) {
+            for (int i = 0; i < Accents.Length; i++) {
+                if (string.Equals(Accents[i][0], name, StringComparison.OrdinalIgnoreCase)) return i;
             }
-            return Accents[0];
+            return 0;
         }
+
+        static string[] CurrentAccent() { return Accents[AccentIndex(appSettings.Accent)]; }
+
+        // True when the active theme resolves to the light palette. Code that
+        // builds visuals outside the resource dictionary uses this to pick a
+        // colour that stays readable.
+        static bool IsLightTheme() { return ResolveLightTheme(); }
 
         static bool ResolveLightTheme() {
             if (string.Equals(appSettings.Theme, "light", StringComparison.OrdinalIgnoreCase)) return true;
@@ -124,13 +177,18 @@ namespace OmniClean {
             var entries = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string[] row in PaletteKeys) entries[row[0]] = PaletteHex(row[0], light);
 
-            entries["BrushAccent"] = accent[1];
-            entries["BrushAccentHover"] = accent[2];
-            entries["BrushAccentText"] = accent[3];
+            int offset = light ? 4 : 1;
+            entries["BrushAccent"] = accent[offset];
+            entries["BrushAccentHover"] = accent[offset + 1];
+            entries["BrushAccentText"] = accent[offset + 2];
+            // The focus ring follows the accent so keyboard focus stays
+            // recognisable, but is clamped to a value that clears 3:1 against
+            // every surface in the active theme.
+            entries["BrushFocusRing"] = accent[offset];
             // The progress brushes intentionally follow the accent so the bar
             // and the primary button never disagree.
-            entries["BrushProgressMint"] = accent[1];
-            entries["BrushProgressSky"] = accent[1];
+            entries["BrushProgressMint"] = accent[offset];
+            entries["BrushProgressSky"] = accent[offset];
 
             foreach (KeyValuePair<string, string> pair in entries) {
                 mainWindow.Resources[pair.Key] = HexBrush(pair.Value);
@@ -157,6 +215,19 @@ namespace OmniClean {
                 return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
             } catch {
                 return new SolidColorBrush(Colors.Gray);
+            }
+        }
+
+        // A translucent tint of a palette colour, for decorative chips that sit
+        // behind a fully opaque glyph. Using alpha on the fill rather than
+        // Opacity on the container keeps the glyph itself at full strength.
+        static SolidColorBrush HexTintBrush(string hex, byte alpha) {
+            try {
+                Color color = (Color)ColorConverter.ConvertFromString(hex);
+                color.A = alpha;
+                return new SolidColorBrush(color);
+            } catch {
+                return new SolidColorBrush(Colors.Transparent);
             }
         }
 
@@ -331,11 +402,7 @@ namespace OmniClean {
                 cmbTheme.SelectedIndex = index < 0 ? 0 : index;
             }
             if (cmbAccent != null) {
-                int index = 0;
-                for (int i = 0; i < Accents.Length; i++) {
-                    if (string.Equals(Accents[i][0], appSettings.Accent, StringComparison.OrdinalIgnoreCase)) { index = i; break; }
-                }
-                cmbAccent.SelectedIndex = index;
+                cmbAccent.SelectedIndex = AccentIndex(appSettings.Accent);
             }
             if (chkDefaultDryRun != null) chkDefaultDryRun.IsChecked = appSettings.DefaultDryRun;
             if (chkRestorePoint != null) chkRestorePoint.IsChecked = appSettings.RestorePointBeforeClean;

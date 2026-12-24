@@ -232,7 +232,7 @@ namespace OmniClean {
                     entry.Timestamp.ToString("MM-dd HH:mm"),
                     entry.Type,
                     entry.DryRun ? " (preview)" : ""),
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -241,7 +241,7 @@ namespace OmniClean {
 
             var value = new TextBlock {
                 Text = entry.DryRun ? "preview" : FormatSize(entry.FreedMB),
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = entry.DryRun ? ThemeBrush("BrushTextMuted") : ThemeBrush("BrushAccent")
             };
@@ -390,13 +390,13 @@ namespace OmniClean {
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
                 Text = factor.Label,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText")
             });
             stack.Children.Add(new TextBlock {
                 Text = factor.Detail,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 TextWrapping = TextWrapping.Wrap
             });
@@ -405,7 +405,7 @@ namespace OmniClean {
 
             var impact = new TextBlock {
                 Text = "-" + factor.Impact,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushDanger"),
                 VerticalAlignment = VerticalAlignment.Center

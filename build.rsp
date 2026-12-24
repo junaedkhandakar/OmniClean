@@ -20,6 +20,9 @@ OmniClean.Resolvers.cs
 OmniClean.Debloat.cs
 OmniClean.Theme.cs
 OmniClean.Progress.cs
+OmniClean.Keyboard.cs
+OmniClean.Icons.cs
+OmniClean.Accessibility.cs
 OmniClean.Dashboard.cs
 OmniClean.History.cs
 OmniClean.Restore.cs

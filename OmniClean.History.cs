@@ -292,7 +292,7 @@ namespace OmniClean {
                     entry.Timestamp.ToString("yyyy-MM-dd HH:mm"),
                     entry.Type.ToUpperInvariant(),
                     entry.DryRun ? "  (preview)" : ""),
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText")
             });
@@ -300,7 +300,7 @@ namespace OmniClean {
                 Text = string.IsNullOrEmpty(entry.Summary)
                     ? string.Format("{0} item(s), {1} failure(s), {2} freed", entry.Items, entry.Failures, FormatSize(entry.FreedMB))
                     : entry.Summary,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
@@ -309,7 +309,7 @@ namespace OmniClean {
 
             var size = new TextBlock {
                 Text = entry.DryRun ? "preview" : FormatSize(entry.FreedMB),
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = entry.DryRun ? ThemeBrush("BrushTextMuted") : ThemeBrush("BrushAccent"),
                 VerticalAlignment = VerticalAlignment.Center
@@ -346,21 +346,21 @@ namespace OmniClean {
 
             pnlHistoryDetail.Children.Add(new TextBlock {
                 Text = entry.Type.ToUpperInvariant() + (entry.DryRun ? " (preview)" : ""),
-                FontSize = 13,
+                FontSize = Tokens.FontBody,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText"),
                 Margin = new Thickness(0, 0, 0, 6)
             });
             pnlHistoryDetail.Children.Add(new TextBlock {
                 Text = entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"),
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(0, 0, 0, 8)
             });
             pnlHistoryDetail.Children.Add(new TextBlock {
                 Text = string.Format("Items removed: {0}\r\nFailures: {1}\r\nSpace freed: {2}",
                     entry.Items, entry.Failures, entry.DryRun ? "0 (preview)" : FormatSize(entry.FreedMB)),
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 Margin = new Thickness(0, 0, 0, 8)
             });
@@ -370,7 +370,7 @@ namespace OmniClean {
             string manifest = ReadManifestTail(entry.ManifestPath, 120);
             pnlHistoryDetail.Children.Add(new TextBlock {
                 Text = string.IsNullOrEmpty(manifest) ? "No manifest file is available for this run." : manifest,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 FontFamily = new FontFamily("Consolas"),
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 TextWrapping = TextWrapping.NoWrap
@@ -468,7 +468,7 @@ namespace OmniClean {
         static TextBlock MakeMutedNote(string text) {
             return new TextBlock {
                 Text = text,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 4)

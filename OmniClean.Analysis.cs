@@ -134,7 +134,7 @@ namespace OmniClean {
 
                 mainWindow.Dispatcher.Invoke(new Action(() => {
                     btnScanLargeFiles.IsEnabled = true;
-                    btnScanLargeFiles.Content = "🔍 Scan for Large Files";
+                    btnScanLargeFiles.Content = "Scan for Large Files";
                     btnStopLargeFiles.Visibility = Visibility.Collapsed;
                     if (cancelled) {
                         txtLargeFilesSummary.Text = "Scan cancelled by user. Results discarded - run the scan again when ready.";
@@ -216,7 +216,7 @@ namespace OmniClean {
 
                 TextBlock txtExt = new TextBlock();
                 txtExt.Text = string.IsNullOrEmpty(item.Extension) ? "FILE" : item.Extension;
-                txtExt.FontSize = 10;
+                txtExt.FontSize = Tokens.FontCaption;
                 txtExt.FontWeight = FontWeights.Bold;
                 txtExt.Foreground = ThemeBrush("BrushAccent");
                 extBadge.Child = txtExt;
@@ -229,11 +229,11 @@ namespace OmniClean {
                 name.Text = item.FileName;
                 name.FontWeight = FontWeights.Bold;
                 name.Foreground = ThemeBrush("BrushTitleText");
-                name.FontSize = 13;
+                name.FontSize = Tokens.FontBody;
 
                 TextBlock path = new TextBlock();
                 path.Text = item.FilePath;
-                path.FontSize = 11;
+                path.FontSize = Tokens.FontCaption;
                 path.Foreground = ThemeBrush("BrushTextMuted");
                 path.TextTrimming = TextTrimming.CharacterEllipsis;
                 path.MaxWidth = 550;
@@ -259,7 +259,7 @@ namespace OmniClean {
                 txtSize.Text = item.SizeMB > 1024 ? string.Format("{0:F2} GB", item.SizeMB / 1024.0) : string.Format("{0:F0} MB", item.SizeMB);
                 txtSize.Foreground = ThemeBrush("BrushAccent");
                 txtSize.FontWeight = FontWeights.Bold;
-                txtSize.FontSize = 11;
+                txtSize.FontSize = Tokens.FontCaption;
                 sizeBadge.Child = txtSize;
 
                 Button btnShow = new Button();
@@ -270,7 +270,7 @@ namespace OmniClean {
                 btnShow.BorderThickness = new Thickness(1);
                 btnShow.BorderBrush = ThemeBrush("BrushButtonBorder");
                 btnShow.Padding = new Thickness(10, 4, 10, 4);
-                btnShow.FontSize = 11;
+                btnShow.FontSize = Tokens.FontCaption;
                 btnShow.Cursor = Cursors.Hand;
                 btnShow.Margin = new Thickness(0, 0, 6, 0);
                 btnShow.Click += (s, e) => {
@@ -284,7 +284,7 @@ namespace OmniClean {
                 btnDeleteFile.Foreground = ThemeBrush("BrushDanger");
                 btnDeleteFile.BorderThickness = new Thickness(0);
                 btnDeleteFile.Padding = new Thickness(10, 4, 10, 4);
-                btnDeleteFile.FontSize = 11;
+                btnDeleteFile.FontSize = Tokens.FontCaption;
                 btnDeleteFile.Cursor = Cursors.Hand;
                 btnDeleteFile.Click += (s, e) => {
                     if (MessageBox.Show(mainWindow, "Are you sure you want to permanently delete this file?\r\n" + item.FilePath, "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) {
@@ -400,7 +400,7 @@ namespace OmniClean {
 
                 mainWindow.Dispatcher.Invoke(new Action(() => {
                     btnScanDuplicates.IsEnabled = true;
-                    btnScanDuplicates.Content = "🔎 Find Duplicates";
+                    btnScanDuplicates.Content = "Find Duplicates";
                     btnStopDuplicates.Visibility = Visibility.Collapsed;
 
                     if (cancelled) {
@@ -444,7 +444,7 @@ namespace OmniClean {
                         TextBlock grpTitle = new TextBlock();
                         grpTitle.Text = string.Format("Matched Size: {0:F1} MB • Hash: {1}...", group.SizeMB, group.Hash.Substring(0, Math.Min(12, group.Hash.Length)));
                         grpTitle.FontWeight = FontWeights.Bold;
-                        grpTitle.FontSize = 12;
+                        grpTitle.FontSize = Tokens.FontCaption;
                         grpTitle.Foreground = ThemeBrush("BrushTextSecondary");
                         headerGrid.Children.Add(grpTitle);
                         groupSp.Children.Add(headerGrid);
@@ -461,13 +461,40 @@ namespace OmniClean {
                             itemGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
                             itemGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
 
+                            // A vector role badge plus the path, so the marker
+                            // follows the theme instead of an emoji font.
+                            StackPanel itemRow = new StackPanel();
+                            itemRow.Orientation = Orientation.Horizontal;
+                            itemRow.VerticalAlignment = VerticalAlignment.Center;
+
+                            string roleBrush = i == 0 ? "BrushSuccess" : "BrushTextSecondary";
+                            System.Windows.Shapes.Path roleIcon = Icons.Create(
+                                i == 0 ? "shield" : "file", ThemeBrush(roleBrush));
+                            roleIcon.Width = Tokens.IconSmall;
+                            roleIcon.Height = Tokens.IconSmall;
+                            roleIcon.Margin = new Thickness(0, 0, 6, 0);
+                            roleIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, roleBrush);
+                            itemRow.Children.Add(roleIcon);
+
+                            TextBlock itemRole = new TextBlock();
+                            itemRole.Text = i == 0 ? "ORIGINAL" : "COPY";
+                            itemRole.FontSize = Tokens.FontCaption;
+                            itemRole.FontWeight = FontWeights.SemiBold;
+                            itemRole.Margin = new Thickness(0, 0, 8, 0);
+                            itemRole.VerticalAlignment = VerticalAlignment.Center;
+                            itemRole.SetResourceReference(TextBlock.ForegroundProperty, roleBrush);
+                            itemRow.Children.Add(itemRole);
+
                             TextBlock itemPath = new TextBlock();
-                            itemPath.Text = (i == 0 ? "🛡️ [ORIGINAL] " : "📑 [COPY] ") + p;
-                            itemPath.FontSize = 11;
-                            itemPath.Foreground = (i == 0) ? ThemeBrush("BrushSuccess") : ThemeBrush("BrushTextSecondary");
+                            itemPath.Text = p;
+                            itemPath.FontSize = Tokens.FontCaption;
+                            itemPath.Foreground = ThemeBrush("BrushTextSecondary");
                             itemPath.TextTrimming = TextTrimming.CharacterEllipsis;
-                            Grid.SetColumn(itemPath, 0);
-                            itemGrid.Children.Add(itemPath);
+                            itemPath.VerticalAlignment = VerticalAlignment.Center;
+                            itemRow.Children.Add(itemPath);
+
+                            Grid.SetColumn(itemRow, 0);
+                            itemGrid.Children.Add(itemRow);
 
                             Button btnDel = new Button();
                             btnDel.Style = (Style)mainWindow.TryFindResource("SecondaryBtn");
@@ -476,7 +503,7 @@ namespace OmniClean {
                             btnDel.Foreground = (i == 0) ? ThemeBrush("BrushTitleText") : ThemeBrush("BrushDanger");
                             btnDel.BorderThickness = new Thickness(0);
                             btnDel.Padding = new Thickness(10, 2, 10, 2);
-                            btnDel.FontSize = 10;
+                            btnDel.FontSize = Tokens.FontCaption;
                             btnDel.Cursor = Cursors.Hand;
 
                             string capturedPath = p;
@@ -676,11 +703,11 @@ namespace OmniClean {
                         name.Text = app.Name;
                         name.FontWeight = FontWeights.Bold;
                         name.Foreground = ThemeBrush("BrushTitleText");
-                        name.FontSize = 13;
+                        name.FontSize = Tokens.FontBody;
 
                         TextBlock cmd = new TextBlock();
                         cmd.Text = app.Command;
-                        cmd.FontSize = 11;
+                        cmd.FontSize = Tokens.FontCaption;
                         cmd.Foreground = ThemeBrush("BrushTextMuted");
                         cmd.TextTrimming = TextTrimming.CharacterEllipsis;
                         cmd.MaxWidth = 550;
@@ -691,15 +718,38 @@ namespace OmniClean {
                         grid.Children.Add(sp);
 
                         Button btnToggle = new Button();
-                        btnToggle.Content = "● ACTIVE";
-                        btnToggle.Background = ThemeBrush("BrushButtonBg");
-                        btnToggle.Foreground = ThemeBrush("BrushSuccess");
-                        btnToggle.BorderThickness = new Thickness(1);
-                        btnToggle.BorderBrush = ThemeBrush("BrushSuccess");
-                        btnToggle.Padding = new Thickness(14, 5, 14, 5);
-                        btnToggle.FontSize = 11;
-                        btnToggle.FontWeight = FontWeights.Bold;
-                        btnToggle.Cursor = Cursors.Hand;
+                        btnToggle.Style = (Style)mainWindow.TryFindResource("SecondaryBtn");
+                        btnToggle.Padding = new Thickness(12, 5, 12, 5);
+
+                        // The state mark is a vector dot so it stays sharp and
+                        // takes the status brush, with the word carrying the
+                        // meaning for anyone who cannot see the dot.
+                        var toggleRow = new StackPanel { Orientation = Orientation.Horizontal };
+                        toggleRow.VerticalAlignment = VerticalAlignment.Center;
+
+                        System.Windows.Shapes.Path stateDot = Icons.Create("dot", ThemeBrush("BrushSuccess"));
+                        stateDot.Width = 10;
+                        stateDot.Height = 10;
+                        stateDot.Margin = new Thickness(0, 0, 7, 0);
+                        toggleRow.Children.Add(stateDot);
+
+                        var stateLabel = new TextBlock { Text = "ACTIVE", FontSize = Tokens.FontCaption, FontWeight = FontWeights.SemiBold };
+                        stateLabel.VerticalAlignment = VerticalAlignment.Center;
+                        toggleRow.Children.Add(stateLabel);
+
+                        btnToggle.Content = toggleRow;
+
+                        // One helper keeps the two toggle states visually
+                        // consistent instead of duplicating colour logic.
+                        Action<bool> applyToggleState = delegate(bool enabled) {
+                            string brushKey = enabled ? "BrushSuccess" : "BrushTextMuted";
+                            stateDot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brushKey);
+                            stateDot.Fill = enabled ? ThemeBrush(brushKey) : null;
+                            stateLabel.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+                            btnToggle.SetResourceReference(Button.BorderBrushProperty, brushKey);
+                            stateLabel.Text = enabled ? "ACTIVE" : "DISABLED";
+                        };
+                        applyToggleState(true);
 
                         StartupAppItem capturedApp = app;
                         btnToggle.Click += (s, e) => {
@@ -711,10 +761,7 @@ namespace OmniClean {
                                     DeleteStartupValue(capturedApp.Name, capturedApp.IsMachine);
                                     ParkDisabledEntry(capturedApp.Name, capturedApp.Command, capturedApp.IsMachine);
                                     capturedApp.IsEnabled = false;
-                                    btnToggle.Content = "○ DISABLED";
-                                    btnToggle.Background = ThemeBrush("BrushButtonBg");
-                                    btnToggle.Foreground = ThemeBrush("BrushTextMuted");
-                                    btnToggle.BorderBrush = ThemeBrush("BrushButtonBorder");
+                                    applyToggleState(false);
                                     Log("Disabled startup app: " + capturedApp.Name);
                                 } catch (Exception ex) {
                                     Log("Toggle error: " + ex.Message +
@@ -737,10 +784,7 @@ namespace OmniClean {
                                     capturedApp.Command = command;
                                     capturedApp.IsMachine = machine;
                                     capturedApp.IsEnabled = true;
-                                    btnToggle.Content = "● ACTIVE";
-                                    btnToggle.Background = ThemeBrush("BrushButtonBg");
-                                    btnToggle.Foreground = ThemeBrush("BrushSuccess");
-                                    btnToggle.BorderBrush = ThemeBrush("BrushSuccess");
+                                    applyToggleState(true);
                                     Log("Enabled startup app: " + capturedApp.Name);
                                 } catch (Exception ex) {
                                     Log("Toggle error: " + ex.Message +

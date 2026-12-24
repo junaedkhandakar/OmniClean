@@ -461,7 +461,7 @@ namespace OmniClean {
                     bool wasCancelled = IsHubCancelled();
                     mainWindow.Dispatcher.Invoke(new Action(() => {
                         isCleaning = false;
-                        btnClean.Content = "⚡ Clean Selected Storage";
+                        btnClean.Content = "Clean Selected Storage";
                         btnClean.IsEnabled = true;
                         UpdateDiskMetrics();
 
@@ -534,29 +534,30 @@ namespace OmniClean {
         static void AddCleanProgressItem(string label, string status, string message) {
             if (pnlCleanProgressItems == null) return;
 
-            string glyph = "•";
+            string iconName = "info";
             string brushKey = "BrushTextSecondary";
-            if (status == "ok") { glyph = "✓"; brushKey = "BrushSuccess"; }
-            else if (status == "failed") { glyph = "✕"; brushKey = "BrushDanger"; }
-            else if (status == "skipped") { glyph = "–"; brushKey = "BrushWarning"; }
+            if (status == "ok") { iconName = "check"; brushKey = "BrushSuccess"; }
+            else if (status == "failed") { iconName = "close"; brushKey = "BrushDanger"; }
+            else if (status == "skipped") { iconName = "minus"; brushKey = "BrushWarning"; }
 
             var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var icon = new TextBlock {
-                Text = glyph,
-                Foreground = ThemeBrush(brushKey),
-                FontSize = 12,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Top
-            };
+            // A vector status glyph rather than a text character, so the mark
+            // stays crisp at any DPI and follows the theme brush.
+            var icon = Icons.Create(iconName, ThemeBrush(brushKey));
+            icon.Width = Tokens.IconSmall;
+            icon.Height = Tokens.IconSmall;
+            icon.Margin = new Thickness(0, 2, 8, 0);
+            icon.VerticalAlignment = VerticalAlignment.Top;
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brushKey);
             Grid.SetColumn(icon, 0);
 
             var name = new TextBlock {
                 Text = label,
-                FontSize = 12,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -564,7 +565,7 @@ namespace OmniClean {
 
             var detail = new TextBlock {
                 Text = message,
-                FontSize = 11,
+                FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted"),
                 Margin = new Thickness(10, 0, 0, 0),
                 MaxWidth = 140,

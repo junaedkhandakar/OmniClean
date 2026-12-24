@@ -100,6 +100,7 @@ namespace OmniClean {
                 UpdateHubElapsed();
             });
 
+            ApplyReducedMotion();
             if (hubTimer != null) hubTimer.Start();
             return true;
         }
