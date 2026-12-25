@@ -30,9 +30,9 @@ namespace OmniClean {
         public const double FontBody     = 13;   // default reading size
         public const double FontStrong   = 14;   // card values, emphasis
         public const double FontSubtitle = 16;   // section headings
-        public const double FontMetric   = 18;   // card metric values
-        public const double FontTitle    = 20;   // page titles
-        public const double FontDisplay  = 28;   // hero numbers
+        public const double FontMetric   = 20;   // card metric values
+        public const double FontTitle    = 22;   // page titles
+        public const double FontDisplay  = 30;   // hero numbers
         public const double FontHero     = 40;   // the single largest number on a page
 
         public const double SpaceTight   = 4;
@@ -41,9 +41,9 @@ namespace OmniClean {
         public const double SpaceLarge   = 16;
         public const double SpaceXLarge  = 20;
 
-        public const double RadiusSmall  = 4;
-        public const double RadiusMedium = 6;
-        public const double RadiusLarge  = 8;
+        public const double RadiusSmall  = 5;
+        public const double RadiusMedium = 8;
+        public const double RadiusLarge  = 10;
 
         public const double IconSmall    = 13;
         public const double IconMedium   = 16;
@@ -65,66 +65,61 @@ namespace OmniClean {
         // ---- palette --------------------------------------------------------
         // key -> dark hex, light hex
         static readonly string[][] PaletteKeys = new string[][] {
-            new string[] { "BrushWindowBg",        "#202020", "#F3F3F3" },
-            new string[] { "BrushTitleBar",        "#202020", "#F3F3F3" },
-            new string[] { "BrushSidebar",         "#202020", "#F3F3F3" },
-            new string[] { "BrushWorkspace",       "#272727", "#FAFAFA" },
-            new string[] { "BrushCard",            "#2C2C2C", "#FFFFFF" },
-            new string[] { "BrushInnerPanel",      "#1F1F1F", "#F0F0F0" },
-            new string[] { "BrushHealthCard",      "#292929", "#FFFFFF" },
-            new string[] { "BrushDock",            "#222222", "#F4F4F4" },
+            new string[] { "BrushWindowBg",        "#1C1C1C", "#F3F3F3" },
+            new string[] { "BrushTitleBar",        "#1C1C1C", "#F3F3F3" },
+            new string[] { "BrushSidebar",         "#1C1C1C", "#F3F3F3" },
+            new string[] { "BrushWorkspace",       "#232323", "#F9F9F9" },
+            new string[] { "BrushCard",            "#2B2B2B", "#FFFFFF" },
+            new string[] { "BrushInnerPanel",      "#212121", "#F2F2F2" },
+            new string[] { "BrushHealthCard",      "#2B2B2B", "#FFFFFF" },
+            new string[] { "BrushDock",            "#212121", "#F2F2F2" },
             new string[] { "BrushCardBorder",      "#3A3A3A", "#E0E0E0" },
-            new string[] { "BrushDivider",         "#303030", "#E6E6E6" },
-            new string[] { "BrushTitleText",       "#FFFFFF", "#1B1B1B" },
-            new string[] { "BrushTextSecondary",   "#C5C5C5", "#4A4A4A" },
-            new string[] { "BrushTextMuted",       "#9A9A9A", "#6B6B6B" },
-            new string[] { "BrushProgressTrack",   "#1A1A1A", "#E4E4E4" },
-            new string[] { "BrushBannerUpdate",    "#2C2C2C", "#FFFFFF" },
-            new string[] { "BrushButtonBg",        "#323232", "#FFFFFF" },
-            new string[] { "BrushButtonHover",     "#3B3B3B", "#F0F0F0" },
-            new string[] { "BrushButtonPressed",   "#292929", "#E2E2E2" },
-            new string[] { "BrushButtonBorder",    "#7E7E7E", "#878787" },
-            new string[] { "BrushButtonBorderHover","#949494", "#6B6B6B" },
-            new string[] { "BrushNavHover",        "#2D2D2D", "#E9E9E9" },
-            new string[] { "BrushNavActive",       "#2D2D2D", "#E4E4E4" },
-            new string[] { "BrushCheckboxBg",      "#1F1F1F", "#FFFFFF" },
-            new string[] { "BrushCheckboxBorder",  "#909090", "#8A8A8A" },
-            new string[] { "BrushCheckboxHover",   "#2B2B2B", "#EDEDED" },
-            new string[] { "BrushComboBg",         "#323232", "#FFFFFF" },
-            new string[] { "BrushComboBorder",     "#7E7E7E", "#878787" },
-            new string[] { "BrushComboDrop",       "#2C2C2C", "#FFFFFF" },
-            new string[] { "BrushComboItemHover",  "#383838", "#EDEDED" },
-            new string[] { "BrushComboItemSelected","#404040", "#DEDEDE" },
-            new string[] { "BrushScrollThumb",     "#7A7A7A", "#8A8A8A" },
-            new string[] { "BrushCaptionHover",    "#2E2E2E", "#E4E4E4" },
+            new string[] { "BrushDivider",         "#323232", "#EAEAEA" },
+            new string[] { "BrushTitleText",       "#F5F5F5", "#1A1A1A" },
+            new string[] { "BrushTextSecondary",   "#C8C8C8", "#4D4D4D" },
+            new string[] { "BrushTextMuted",       "#9E9E9E", "#636363" },
+            new string[] { "BrushProgressTrack",   "#191919", "#E4E4E4" },
+            new string[] { "BrushBannerUpdate",    "#2B2B2B", "#FFFFFF" },
+            new string[] { "BrushButtonBg",        "#333333", "#FFFFFF" },
+            new string[] { "BrushButtonHover",     "#3C3C3C", "#F2F2F2" },
+            new string[] { "BrushButtonPressed",   "#282828", "#E6E6E6" },
+            new string[] { "BrushButtonBorder",    "#828282", "#808080" },
+            new string[] { "BrushButtonBorderHover","#9A9A9A", "#666666" },
+            new string[] { "BrushNavHover",        "#2A2A2A", "#E9E9E9" },
+            new string[] { "BrushNavActive",       "#323232", "#E3E3E3" },
+            new string[] { "BrushCheckboxBg",      "#212121", "#FFFFFF" },
+            new string[] { "BrushCheckboxBorder",  "#8E8E8E", "#808080" },
+            new string[] { "BrushCheckboxHover",   "#2E2E2E", "#EFEFEF" },
+            new string[] { "BrushComboBg",         "#333333", "#FFFFFF" },
+            new string[] { "BrushComboBorder",     "#828282", "#808080" },
+            new string[] { "BrushComboDrop",       "#2B2B2B", "#FFFFFF" },
+            new string[] { "BrushComboItemHover",  "#383838", "#EFEFEF" },
+            new string[] { "BrushComboItemSelected","#404040", "#E2E2E2" },
+            new string[] { "BrushScrollThumb",     "#7E7E7E", "#808080" },
+            new string[] { "BrushCaptionHover",    "#303030", "#E5E5E5" },
             new string[] { "BrushCloseHover",      "#C42B1C", "#C42B1C" },
-            new string[] { "BrushSuccess",         "#6CCB5F", "#17732F" },
-            new string[] { "BrushWarning",         "#FCE100", "#8F6300" },
-            new string[] { "BrushDanger",          "#FF99A4", "#C42B1C" },
-            new string[] { "BrushDisabledFg",      "#8F8F8F", "#8A8A8A" },
-            // Tinted fills that sit behind a status colour. The fill and its
-            // foreground must clear 4.5:1 in both themes.
-            new string[] { "BrushSuccessBg",       "#1E2E22", "#E8F5EA" },
-            new string[] { "BrushWarningBg",       "#33291A", "#FBF3E0" },
-            new string[] { "BrushAccentBg",        "#1C2936", "#E5F1F8" },
+            new string[] { "BrushSuccess",         "#62BD79", "#17732F" },
+            new string[] { "BrushWarning",         "#E5C054", "#8A5E00" },
+            new string[] { "BrushDanger",          "#EC8E98", "#C42B1C" },
+            new string[] { "BrushDisabledFg",      "#8E8E8E", "#8C8C8C" },
+            // Subtle tinted fills that sit behind status chips.
+            new string[] { "BrushSuccessBg",       "#213026", "#E8F5EB" },
+            new string[] { "BrushWarningBg",       "#332C1D", "#FBF4E2" },
+            new string[] { "BrushAccentBg",        "#222E3A", "#E8F2FA" },
             // Focus ring: 3:1 against every surface in its own theme.
-            new string[] { "BrushFocusRing",       "#60CDFF", "#0A6C9E" },
-            new string[] { "BrushFocusRingInner",  "#202020", "#FFFFFF" }
+            new string[] { "BrushFocusRing",       "#5AB0EB", "#0067C0" },
+            new string[] { "BrushFocusRingInner",  "#1C1C1C", "#FFFFFF" }
         };
 
         // Accent name -> dark accent, dark hover, dark text-on-accent,
         // light accent, light hover, light text-on-accent.
-        //
-        // The dark values are tuned for dark surfaces and the light values for
-        // light surfaces, so the same accent name stays readable in both
-        // themes. Every pair clears 4.5:1 for accent-on-surface and for the
-        // text that sits on the accent fill.
+        // Restrained Win11 Fluent tones (no neon).
         static readonly string[][] Accents = new string[][] {
-            new string[] { "sky",    "#60CDFF", "#4CC2FF", "#002030", "#0A6C9E", "#085A85", "#FFFFFF" },
-            new string[] { "mint",   "#6CCB5F", "#5BB84F", "#04220A", "#17732F", "#135F27", "#FFFFFF" },
-            new string[] { "violet", "#C084FC", "#B37FF9", "#1B0533", "#6B3FA8", "#5B3591", "#FFFFFF" },
-            new string[] { "amber",  "#FCE100", "#EBD200", "#2B2400", "#8A5A00", "#764C00", "#FFFFFF" },
-            new string[] { "rose",   "#FF99A4", "#FF8290", "#33060D", "#A8324A", "#8F2A3F", "#FFFFFF" }
+            new string[] { "sky",    "#63B3ED", "#4FA4E3", "#091E2E", "#0067C0", "#0057A3", "#FFFFFF" },
+            new string[] { "mint",   "#62BD79", "#51AD68", "#0A2311", "#17732F", "#135F27", "#FFFFFF" },
+            new string[] { "violet", "#B794EC", "#A57FE3", "#1C0E33", "#6B3FA8", "#5B3591", "#FFFFFF" },
+            new string[] { "amber",  "#E5C054", "#D6B042", "#2B2103", "#8A5A00", "#764C00", "#FFFFFF" },
+            new string[] { "rose",   "#EC8E98", "#DF7A85", "#2E0B10", "#A8324A", "#8F2A3F", "#FFFFFF" }
         };
 
         static int AccentIndex(string name) {
@@ -194,9 +189,27 @@ namespace OmniClean {
                 mainWindow.Resources[pair.Key] = HexBrush(pair.Value);
             }
 
+            // Keep surfaces crisp, neutral, and native Win11 (no neon glow slop).
+            mainWindow.Resources["BrushPrimaryGrad"] = HexBrush(accent[offset]);
+            mainWindow.Resources["BrushHeroBg"] = HexBrush(entries["BrushCard"]);
+            mainWindow.Resources["BrushWorkspaceGlow"] = Brushes.Transparent;
+            mainWindow.Resources["BrushSparkFill"] = Brushes.Transparent;
+
             ApplyWindowChrome(light);
             ApplySettingsToUi();
             UpdateFooter();
+        }
+
+        static Color ParseColor(string hex, Color fallback) {
+            try { return (Color)ColorConverter.ConvertFromString(hex); } catch { return fallback; }
+        }
+
+        static Color BlendOver(Color bg, Color fg) {
+            double a = fg.A / 255.0;
+            byte r = (byte)Math.Round(fg.R * a + bg.R * (1.0 - a));
+            byte g = (byte)Math.Round(fg.G * a + bg.G * (1.0 - a));
+            byte b = (byte)Math.Round(fg.B * a + bg.B * (1.0 - a));
+            return Color.FromRgb(r, g, b);
         }
 
         // The title bar is drawn by DWM, so the dark/light flag has to be set

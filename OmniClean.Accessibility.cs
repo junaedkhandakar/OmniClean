@@ -92,8 +92,8 @@ namespace OmniClean {
 
         static readonly string[] PageNames = {
             "Dashboard", "Storage Cleaner", "Large Files", "Duplicate Finder",
-            "Startup Apps", "Windows Debloater", "Settings and About",
-            "App Uninstaller", "Cleanup History", "Restore and Undo"
+            "Startup Apps", "Windows Debloater", "App Uninstaller",
+            "Cleanup History", "Restore and Undo", "Settings and About"
         };
 
         static readonly string[] PageHelp = {
@@ -103,10 +103,10 @@ namespace OmniClean {
             "Find byte-identical duplicates by SHA-256 hash and delete the copies.",
             "Review and disable programs that start with Windows.",
             "Remove bundled Windows apps and apply privacy tweaks, with undo.",
-            "Theme, accent colour, preview defaults and history retention.",
             "Uninstall installed programs and optionally remove their leftovers.",
             "Every cleanup and uninstall run, with filters, CSV export and retention.",
-            "Create restore points and undo previous debloat and startup changes."
+            "Create restore points and undo previous debloat and startup changes.",
+            "Theme, accent colour, preview defaults and history retention."
         };
 
         static void ApplyPageSemantics() {

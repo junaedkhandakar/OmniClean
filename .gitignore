@@ -24,3 +24,14 @@ server.log
 largefiles-out.txt
 scan-out.json
 taxonomy-validation.log
+vlc-help.txt
+
+# Local demo video & agent tooling
+video/
+captures/
+assets/
+.agents/
+.puku/
+skills-lock.json
+tools/generate-voiceover.py
+tools/record-demo-captures.ps1

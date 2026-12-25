@@ -38,22 +38,51 @@ namespace OmniClean {
             if (host == null) return;
             host.Children.Clear();
 
+            // Grouped into Overview / Optimize / Safety with Settings pinned last,
+            // matching page indices 0..9 and Ctrl+1..0 shortcuts cleanly.
             var rows = new string[][] {
+                new string[] { "header",     "OVERVIEW",          "",                 "",                 "-1" },
                 new string[] { "dashboard",  "Dashboard",         "btnNavDashboard",  "barNavDashboard",  "0" },
+                new string[] { "header",     "OPTIMIZE",          "",                 "",                 "-1" },
                 new string[] { "cleaner",    "Storage Cleaner",   "btnNavCleaner",    "barNavCleaner",    "1" },
                 new string[] { "largefiles", "Large Files",       "btnNavLargeFiles", "barNavLargeFiles", "2" },
                 new string[] { "duplicates", "Duplicate Finder",  "btnNavDuplicates", "barNavDuplicates", "3" },
                 new string[] { "startup",    "Startup Apps",      "btnNavStartup",    "barNavStartup",    "4" },
                 new string[] { "debloat",    "Windows Debloater", "btnNavDebloat",    "barNavDebloat",    "5" },
-                new string[] { "settings",   "Settings & About",  "btnNavSettings",   "barNavSettings",   "6" },
-                new string[] { "uninstall",  "App Uninstaller",   "btnNavUninstall",  "barNavUninstall",  "7" },
-                new string[] { "history",    "History",           "btnNavHistory",    "barNavHistory",    "8" },
-                new string[] { "restore",    "Restore & Undo",    "btnNavRestore",    "barNavRestore",    "9" }
+                new string[] { "uninstall",  "App Uninstaller",   "btnNavUninstall",  "barNavUninstall",  "6" },
+                new string[] { "header",     "SAFETY",            "",                 "",                 "-1" },
+                new string[] { "history",    "History",           "btnNavHistory",    "barNavHistory",    "7" },
+                new string[] { "restore",    "Restore & Undo",    "btnNavRestore",    "barNavRestore",    "8" },
+                new string[] { "divider",    "",                  "",                 "",                 "-1" },
+                new string[] { "settings",   "Settings & About",  "btnNavSettings",   "barNavSettings",   "9" }
             };
 
+            bool firstHeader = true;
             foreach (string[] row in rows) {
                 string iconName = row[0];
                 string labelText = row[1];
+
+                if (iconName == "divider") {
+                    var sep = new Border();
+                    sep.Height = 1;
+                    sep.Margin = new Thickness(10, 8, 10, 6);
+                    sep.SetResourceReference(Border.BackgroundProperty, "BrushDivider");
+                    host.Children.Add(sep);
+                    continue;
+                }
+
+                if (iconName == "header") {
+                    var section = new TextBlock();
+                    section.Text = labelText;
+                    section.FontSize = Tokens.FontCaption;
+                    section.FontWeight = FontWeights.SemiBold;
+                    section.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextMuted");
+                    section.Margin = new Thickness(12, firstHeader ? 0 : 8, 8, 3);
+                    firstHeader = false;
+                    host.Children.Add(section);
+                    continue;
+                }
+
                 int pageIndex = int.Parse(row[4], System.Globalization.CultureInfo.InvariantCulture);
 
                 var button = new Button();
@@ -65,7 +94,7 @@ namespace OmniClean {
 
                 var bar = new Border();
                 bar.Width = 3;
-                bar.Height = 16;
+                bar.Height = 18;
                 bar.CornerRadius = new CornerRadius(1.5);
                 bar.Margin = new Thickness(0, 0, 10, 0);
                 bar.VerticalAlignment = VerticalAlignment.Center;
@@ -136,13 +165,13 @@ namespace OmniClean {
             }
         }
 
-        // Page index -> navigation button, in sidebar order. Index 9 (Restore)
+        // Page index -> navigation button, in sidebar order. Index 9 (Settings)
         // is reached with Ctrl+0 so the numbering matches the digit row.
         static Button[] NavButtons() {
             return new Button[] {
                 btnNavDashboard, btnNavCleaner, btnNavLargeFiles, btnNavDuplicates,
-                btnNavStartup, btnNavDebloat, btnNavSettings, btnNavUninstall,
-                btnNavHistory, btnNavRestore
+                btnNavStartup, btnNavDebloat, btnNavUninstall, btnNavHistory,
+                btnNavRestore, btnNavSettings
             };
         }
 

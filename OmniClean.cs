@@ -22,8 +22,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("OmniClean Universal Windows Performance & Storage Suite")]
 [assembly: AssemblyCompany("Junaed Khandakar")]
 [assembly: AssemblyCopyright("Copyright 2026 Junaed Khandakar")]
-[assembly: AssemblyVersion("3.0.1.0")]
-[assembly: AssemblyFileVersion("3.0.1.0")]
+[assembly: AssemblyVersion("3.0.2.0")]
+[assembly: AssemblyFileVersion("3.0.2.0")]
 
 namespace OmniClean {
     public class CategoryItem {
@@ -68,7 +68,7 @@ namespace OmniClean {
     }
 
     partial class Program {
-        const string CURRENT_VERSION = "v3.0.1";
+        const string CURRENT_VERSION = "v3.0.2";
         const string REPO_URL = "https://github.com/Junaed93/OmniClean";
         const string RELEASES_API = "https://api.github.com/repos/Junaed93/OmniClean/releases/latest";
         const string TASK_NAME = "OmniCleanUniversalAutoClean";
@@ -169,10 +169,10 @@ namespace OmniClean {
         const int TAB_DUPLICATES = 3;
         const int TAB_STARTUP = 4;
         const int TAB_DEBLOAT = 5;
-        const int TAB_SETTINGS = 6;
-        const int TAB_UNINSTALL = 7;
-        const int TAB_HISTORY = 8;
-        const int TAB_RESTORE = 9;
+        const int TAB_UNINSTALL = 6;
+        const int TAB_HISTORY = 7;
+        const int TAB_RESTORE = 8;
+        const int TAB_SETTINGS = 9;
 
         // Sidebar Telemetry
         static TextBlock txtSidebarCpu;
@@ -422,6 +422,12 @@ namespace OmniClean {
                 </Track>
             </Grid>
         </ControlTemplate>
+        <!-- Dynamic atmospheric gradient fallbacks (replaced at runtime by ApplyTheme) -->
+        <SolidColorBrush x:Key='BrushHeroBg' Color='#222732'/>
+        <SolidColorBrush x:Key='BrushPrimaryGrad' Color='#60CDFF'/>
+        <SolidColorBrush x:Key='BrushWorkspaceGlow' Color='Transparent'/>
+        <SolidColorBrush x:Key='BrushSparkFill' Color='#17283A'/>
+
         <Style TargetType='ScrollBar'>
             <Setter Property='Width' Value='8'/>
             <Setter Property='Background' Value='Transparent'/>
@@ -626,17 +632,17 @@ namespace OmniClean {
             <Setter Property='FontWeight' Value='Normal'/>
             <Setter Property='BorderThickness' Value='0'/>
             <Setter Property='Cursor' Value='Hand'/>
-            <Setter Property='Padding' Value='10,9'/>
-            <Setter Property='Margin' Value='0,0,0,3'/>
+            <Setter Property='Padding' Value='10,7'/>
+            <Setter Property='Margin' Value='0,0,0,2'/>
             <Setter Property='HorizontalContentAlignment' Value='Stretch'/>
             <Setter Property='Template'>
                 <Setter.Value>
                     <ControlTemplate TargetType='Button'>
                         <Grid>
-                            <Border Name='bdr' Background='{TemplateBinding Background}' CornerRadius='6' Padding='{TemplateBinding Padding}'>
+                            <Border Name='bdr' Background='{TemplateBinding Background}' CornerRadius='7' Padding='{TemplateBinding Padding}'>
                                 <ContentPresenter VerticalAlignment='Center'/>
                             </Border>
-                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='9' Visibility='Collapsed' IsHitTestVisible='False'/>
+                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='10' Visibility='Collapsed' IsHitTestVisible='False'/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property='IsKeyboardFocusWithin' Value='True'>
@@ -652,25 +658,24 @@ namespace OmniClean {
             </Setter>
         </Style>
 
-        <!-- Win11 Primary Accent Button -->
+        <!-- Win11 Primary Accent Button (Gradient fill) -->
         <Style x:Key='PrimaryBtn' TargetType='Button'>
-            <Setter Property='Background' Value='{DynamicResource BrushAccent}'/>
+            <Setter Property='Background' Value='{DynamicResource BrushPrimaryGrad}'/>
             <Setter Property='Foreground' Value='{DynamicResource BrushAccentText}'/>
             <Setter Property='FontSize' Value='13'/>
             <Setter Property='FontWeight' Value='SemiBold'/>
-            <Setter Property='BorderThickness' Value='1'/>
-            <Setter Property='BorderBrush' Value='{DynamicResource BrushAccentHover}'/>
+            <Setter Property='BorderThickness' Value='0'/>
             <Setter Property='Cursor' Value='Hand'/>
-            <Setter Property='Padding' Value='16,8'/>
+            <Setter Property='Padding' Value='18,9'/>
             <Setter Property='Template'>
                 <Setter.Value>
                     <ControlTemplate TargetType='Button'>
                         <Grid>
-                            <Border Name='bdr' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='4' Padding='{TemplateBinding Padding}'>
+                            <Border Name='bdr' Background='{TemplateBinding Background}' CornerRadius='8' Padding='{TemplateBinding Padding}'>
                                 <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                             </Border>
-                            <Border Name='ringInner' Margin='-4' BorderBrush='{DynamicResource BrushFocusRingInner}' BorderThickness='4' CornerRadius='7' Visibility='Collapsed' IsHitTestVisible='False'/>
-                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='7' Visibility='Collapsed' IsHitTestVisible='False'/>
+                            <Border Name='ringInner' Margin='-4' BorderBrush='{DynamicResource BrushFocusRingInner}' BorderThickness='4' CornerRadius='11' Visibility='Collapsed' IsHitTestVisible='False'/>
+                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='11' Visibility='Collapsed' IsHitTestVisible='False'/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property='IsKeyboardFocusWithin' Value='True'>
@@ -685,8 +690,44 @@ namespace OmniClean {
                             </Trigger>
                             <Trigger Property='IsEnabled' Value='False'>
                                 <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushProgressTrack}'/>
-                                <Setter TargetName='bdr' Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
                                 <Setter Property='Foreground' Value='{DynamicResource BrushDisabledFg}'/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Sleek Ghost / Subtle Pill Button (zero wireframe clutter) -->
+        <Style x:Key='GhostBtn' TargetType='Button'>
+            <Setter Property='Background' Value='{DynamicResource BrushInnerPanel}'/>
+            <Setter Property='Foreground' Value='{DynamicResource BrushTitleText}'/>
+            <Setter Property='FontSize' Value='12'/>
+            <Setter Property='FontWeight' Value='Medium'/>
+            <Setter Property='BorderThickness' Value='1'/>
+            <Setter Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
+            <Setter Property='Cursor' Value='Hand'/>
+            <Setter Property='Padding' Value='12,6'/>
+            <Setter Property='Template'>
+                <Setter.Value>
+                    <ControlTemplate TargetType='Button'>
+                        <Grid>
+                            <Border Name='bdr' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='7' Padding='{TemplateBinding Padding}'>
+                                <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                            </Border>
+                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='10' Visibility='Collapsed' IsHitTestVisible='False'/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property='IsKeyboardFocusWithin' Value='True'>
+                                <Setter TargetName='ring' Property='Visibility' Value='Visible'/>
+                            </Trigger>
+                            <Trigger Property='IsMouseOver' Value='True'>
+                                <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushButtonHover}'/>
+                                <Setter TargetName='bdr' Property='BorderBrush' Value='{DynamicResource BrushAccent}'/>
+                            </Trigger>
+                            <Trigger Property='IsPressed' Value='True'>
+                                <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushButtonPressed}'/>
+                                <Setter Property='Foreground' Value='{DynamicResource BrushTextSecondary}'/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -699,19 +740,19 @@ namespace OmniClean {
             <Setter Property='Background' Value='{DynamicResource BrushButtonBg}'/>
             <Setter Property='Foreground' Value='{DynamicResource BrushTitleText}'/>
             <Setter Property='FontSize' Value='12'/>
-            <Setter Property='FontWeight' Value='Normal'/>
+            <Setter Property='FontWeight' Value='Medium'/>
             <Setter Property='BorderThickness' Value='1'/>
             <Setter Property='BorderBrush' Value='{DynamicResource BrushButtonBorder}'/>
             <Setter Property='Cursor' Value='Hand'/>
-            <Setter Property='Padding' Value='12,6'/>
+            <Setter Property='Padding' Value='13,7'/>
             <Setter Property='Template'>
                 <Setter.Value>
                     <ControlTemplate TargetType='Button'>
                         <Grid>
-                            <Border Name='bdr' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='4' Padding='{TemplateBinding Padding}'>
+                            <Border Name='bdr' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='7' Padding='{TemplateBinding Padding}'>
                                 <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                             </Border>
-                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='7' Visibility='Collapsed' IsHitTestVisible='False'/>
+                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='10' Visibility='Collapsed' IsHitTestVisible='False'/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property='IsKeyboardFocusWithin' Value='True'>
@@ -724,6 +765,41 @@ namespace OmniClean {
                             <Trigger Property='IsPressed' Value='True'>
                                 <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushButtonPressed}'/>
                                 <Setter Property='Foreground' Value='{DynamicResource BrushTextSecondary}'/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Fluent Quick Action Row Button (for Dashboard Quick Tools) -->
+        <Style x:Key='QuickActionBtn' TargetType='Button'>
+            <Setter Property='Background' Value='{DynamicResource BrushInnerPanel}'/>
+            <Setter Property='Foreground' Value='{DynamicResource BrushTitleText}'/>
+            <Setter Property='BorderThickness' Value='1'/>
+            <Setter Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
+            <Setter Property='Cursor' Value='Hand'/>
+            <Setter Property='Padding' Value='12,10'/>
+            <Setter Property='HorizontalContentAlignment' Value='Stretch'/>
+            <Setter Property='Template'>
+                <Setter.Value>
+                    <ControlTemplate TargetType='Button'>
+                        <Grid>
+                            <Border Name='bdr' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='8' Padding='{TemplateBinding Padding}'>
+                                <ContentPresenter VerticalAlignment='Center'/>
+                            </Border>
+                            <Border Name='ring' Margin='-3' BorderBrush='{DynamicResource BrushFocusRing}' BorderThickness='2' CornerRadius='11' Visibility='Collapsed' IsHitTestVisible='False'/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property='IsKeyboardFocusWithin' Value='True'>
+                                <Setter TargetName='ring' Property='Visibility' Value='Visible'/>
+                            </Trigger>
+                            <Trigger Property='IsMouseOver' Value='True'>
+                                <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushButtonHover}'/>
+                                <Setter TargetName='bdr' Property='BorderBrush' Value='{DynamicResource BrushAccent}'/>
+                            </Trigger>
+                            <Trigger Property='IsPressed' Value='True'>
+                                <Setter TargetName='bdr' Property='Background' Value='{DynamicResource BrushButtonPressed}'/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -766,7 +842,7 @@ namespace OmniClean {
             <Setter Property='Background' Value='{DynamicResource BrushCard}'/>
             <Setter Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
             <Setter Property='BorderThickness' Value='1'/>
-            <Setter Property='CornerRadius' Value='8'/>
+            <Setter Property='CornerRadius' Value='12'/>
             <Setter Property='Padding' Value='16'/>
         </Style>
 
@@ -775,7 +851,7 @@ namespace OmniClean {
             <Setter Property='Background' Value='{DynamicResource BrushInnerPanel}'/>
             <Setter Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
             <Setter Property='BorderThickness' Value='1'/>
-            <Setter Property='CornerRadius' Value='6'/>
+            <Setter Property='CornerRadius' Value='8'/>
             <Setter Property='Padding' Value='14'/>
         </Style>
 
@@ -784,8 +860,23 @@ namespace OmniClean {
             <Setter Property='Background' Value='{DynamicResource BrushDock}'/>
             <Setter Property='BorderBrush' Value='{DynamicResource BrushCardBorder}'/>
             <Setter Property='BorderThickness' Value='1'/>
-            <Setter Property='CornerRadius' Value='6'/>
+            <Setter Property='CornerRadius' Value='8'/>
             <Setter Property='Padding' Value='14,10'/>
+        </Style>
+
+        <!-- Rounded Win11 ProgressBar template -->
+        <Style TargetType='ProgressBar'>
+            <Setter Property='Focusable' Value='False'/>
+            <Setter Property='Template'>
+                <Setter.Value>
+                    <ControlTemplate TargetType='ProgressBar'>
+                        <Grid x:Name='TemplateRoot'>
+                            <Border x:Name='PART_Track' Background='{TemplateBinding Background}' CornerRadius='4'/>
+                            <Border x:Name='PART_Indicator' HorizontalAlignment='Left' Background='{TemplateBinding Foreground}' CornerRadius='4'/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- Native Win11 Caption Buttons (46x32) -->
@@ -872,18 +963,17 @@ namespace OmniClean {
 
                     <!-- App Icon & Title -->
                     <StackPanel Grid.Column='0' Orientation='Horizontal' VerticalAlignment='Center'>
-                        <Border Width='22' Height='22' Background='#0067B8' CornerRadius='5' Margin='0,0,10,0'
+                        <Border Width='24' Height='24' Background='{DynamicResource BrushAccent}' CornerRadius='6' Margin='0,0,10,0'
                                 AutomationProperties.Name='OmniClean application icon'
                                 AutomationProperties.HelpText='OmniClean - Windows storage and performance suite'>
-                            <!-- A vector glyph, so the app badge is identical
-                                 on machines without the Fluent icon font. -->
-                            <Path Data='M 11.5 1.5 L 14.5 4.5 L 12 7 L 9 4 Z M 8.3 5.2 L 10.8 7.7 L 4.5 14 H 2 V 11.5 Z M 2.5 12.5 H 4.2'
-                                  Stroke='#FFFFFF' StrokeThickness='1.3' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'
-                                  Stretch='Uniform' Width='14' Height='14' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                            <!-- Crisp OmniClean lightning mark matching site & brand icon. -->
+                            <Path Data='M 9.5 1 L 2.5 10.5 H 7.2 L 5.8 17 L 13.5 7.5 H 8.8 Z'
+                                  Fill='{DynamicResource BrushAccentText}'
+                                  Stretch='Uniform' Width='13' Height='13' HorizontalAlignment='Center' VerticalAlignment='Center'/>
                         </Border>
-                        <TextBlock Text='OmniClean' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' VerticalAlignment='Center'/>
-                        <Border Background='{DynamicResource BrushNavActive}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='4' Padding='6,1' Margin='8,0,0,0' VerticalAlignment='Center'>
-                            <TextBlock Name='txtTitleVersion' Text='v3.0.1' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushAccent}'/>
+                        <TextBlock Text='OmniClean' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' VerticalAlignment='Center'/>
+                        <Border Background='{DynamicResource BrushAccentBg}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='5' Padding='7,2' Margin='8,0,0,0' VerticalAlignment='Center'>
+                            <TextBlock Name='txtTitleVersion' Text='v3.0.2' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushAccent}'/>
                         </Border>
                     </StackPanel>
 
@@ -917,28 +1007,8 @@ namespace OmniClean {
                 </Grid>
             </Border>
 
-            <!-- Global progress strip. OmniClean.Progress.cs drives every
-                 long-running operation through this single control, so the
-                 user always has one place to watch and one button to stop. -->
-            <Border Grid.Row='1' Name='hubStrip' Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='0,1,0,1' Padding='16,7' Visibility='Collapsed' CornerRadius='0'>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width='*'/>
-                        <ColumnDefinition Width='Auto'/>
-                        <ColumnDefinition Width='Auto'/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column='0' Margin='0,0,14,0'>
-                        <TextBlock Name='txtHubTitle' Text='Working...' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' TextTrimming='CharacterEllipsis'/>
-                        <TextBlock Name='txtHubDetail' Text='' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextTrimming='CharacterEllipsis'/>
-                        <ProgressBar Name='barHub' Height='5' Value='0' Maximum='100' Foreground='{DynamicResource BrushAccent}' Background='{DynamicResource BrushProgressTrack}' BorderThickness='0' Margin='0,4,0,0'/>
-                    </StackPanel>
-                    <StackPanel Grid.Column='1' VerticalAlignment='Center' Margin='0,0,14,0'>
-                        <TextBlock Name='txtHubCount' Text='' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushAccent}' HorizontalAlignment='Right'/>
-                        <TextBlock Name='txtHubElapsed' Text='00:00' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' HorizontalAlignment='Right'/>
-                    </StackPanel>
-                    <Button Grid.Column='2' Name='btnHubCancel' Content='Cancel' Style='{StaticResource SecondaryBtn}' Padding='14,5' FontSize='{DynamicResource FontCaption}' VerticalAlignment='Center'/>
-                </Grid>
-            </Border>
+            <!-- Row 1 kept collapsed; unified progress bar now docks cleanly inside the right workspace so the sidebar never shifts. -->
+            <Border Grid.Row='1' Visibility='Collapsed'/>
 
             <!-- Win11 InfoBar Update Banner -->
             <Border Grid.Row='2' Name='bannerUpdate' Background='{DynamicResource BrushBannerUpdate}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='0,1,0,1' Padding='16,8' Visibility='Collapsed' CornerRadius='0'>
@@ -967,169 +1037,222 @@ namespace OmniClean {
                             <RowDefinition Height='Auto'/>
                         </Grid.RowDefinitions>
 
-                        <!-- Navigation Items -->
-                        <StackPanel Grid.Row='0'>
+                        <!-- Navigation Items (scrolls cleanly if progress strip is open) -->
+                        <ScrollViewer Grid.Row='0' VerticalScrollBarVisibility='Auto' Margin='0,0,0,6'>
                             <!-- Navigation rows are built in code by
                                  BuildNavigation() so every row shares one
                                  vector icon, one label and one focus ring
                                  instead of ten hand-written copies. -->
                             <StackPanel Name='pnlNavItems'/>
-                        </StackPanel>
+                        </ScrollViewer>
 
-                        <!-- Bottom Sidebar: System Telemetry Card -->
-                        <Border Grid.Row='1' Background='{DynamicResource BrushHealthCard}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='8' Padding='12,10'>
+                        <!-- Bottom Sidebar: Compact System Memory Card -->
+                        <Border Grid.Row='1' Background='{DynamicResource BrushHealthCard}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='9' Padding='12,10'>
                             <StackPanel>
-                                <TextBlock Text='System Memory' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,4'/>
-                                <TextBlock Name='txtSidebarCpu' Text='CPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextTrimming='CharacterEllipsis' Margin='0,0,0,4'/>
-                                
-                                <Grid Margin='0,0,0,5'>
-                                    <TextBlock Name='txtSidebarRam' Text='RAM: -- / -- GB' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                </Grid>
-                                <ProgressBar Name='barSidebarRam' Height='4' Value='40' Maximum='100' Foreground='{DynamicResource BrushProgressSky}' Background='{DynamicResource BrushProgressTrack}' BorderThickness='0' Margin='0,0,0,10'/>
-
-                                <Button Name='btnQuickFlushRam' Content='Flush Standby RAM' Style='{StaticResource SecondaryBtn}' Padding='8,5' FontSize='{DynamicResource FontCaption}' HorizontalAlignment='Stretch'/>
-                                
-                                <TextBlock Name='txtSidebarUptime' Text='Uptime: --' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' Margin='0,8,0,0' HorizontalAlignment='Center'/>
+                                <TextBlock Text='System Memory' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,3'/>
+                                <TextBlock Name='txtSidebarCpu' Text='CPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextTrimming='CharacterEllipsis' Margin='0,0,0,3'/>
+                                <TextBlock Name='txtSidebarRam' Text='RAM: -- / -- GB' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' Margin='0,0,0,5'/>
+                                <ProgressBar Name='barSidebarRam' Height='5' Value='40' Maximum='100' Foreground='{DynamicResource BrushProgressSky}' Background='{DynamicResource BrushProgressTrack}' BorderThickness='0' Margin='0,0,0,9'/>
+                                <Button Name='btnQuickFlushRam' Content='Flush Standby RAM' Style='{StaticResource GhostBtn}' Padding='8,6' FontSize='{DynamicResource FontCaption}' HorizontalAlignment='Stretch'/>
+                                <TextBlock Name='txtSidebarUptime' Text='Uptime: --' Visibility='Collapsed'/>
                             </StackPanel>
                         </Border>
 
-                        <!-- Compact footer: version, active theme and the last run. -->
-                        <Border Grid.Row='2' Margin='0,8,0,0' Padding='4,0'>
+                        <!-- Minimal footer: theme & last run -->
+                        <Border Grid.Row='2' Margin='0,6,0,0' Padding='4,0'>
                             <StackPanel>
-                                <TextBlock Name='txtFooterVersion' Text='v3.0.1' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                <TextBlock Name='txtFooterTheme' Text='Theme: Dark' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                <TextBlock Name='txtFooterVersion' Text='v3.0.2' Visibility='Collapsed'/>
+                                <TextBlock Name='txtFooterTheme' Text='Theme: Dark' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextTrimming='CharacterEllipsis'/>
                                 <TextBlock Name='txtFooterLastRun' Text='Last run: none yet' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextTrimming='CharacterEllipsis'/>
                             </StackPanel>
                         </Border>
                     </Grid>
                 </Border>
 
-                <!-- RIGHT WORKSPACE SURFACE (Win11 Layered Page Container) -->
-                <Border Grid.Column='1' Background='{DynamicResource BrushWorkspace}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1,1,0,0' CornerRadius='8,0,0,0' Padding='20,16'>
-                    <TabControl Name='mainTabControl' Background='Transparent' BorderThickness='0'>
+                <!-- RIGHT WORKSPACE SURFACE (Clean Win11 Layered Page Container) -->
+                <Border Grid.Column='1' Background='{DynamicResource BrushWorkspace}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1,1,0,0' CornerRadius='10,0,0,0' Padding='20,16'>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height='Auto'/>
+                            <RowDefinition Height='*'/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Unified Global Progress Bar (slim single-row Win11 InfoBar docked in workspace) -->
+                        <Border Grid.Row='0' Name='hubStrip' Background='{DynamicResource BrushCard}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='7' Padding='12,7' Margin='0,0,0,12' Visibility='Collapsed'>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width='Auto'/>
+                                    <ColumnDefinition Width='*'/>
+                                    <ColumnDefinition Width='150'/>
+                                    <ColumnDefinition Width='Auto'/>
+                                    <ColumnDefinition Width='Auto'/>
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Grid.Column='0' Width='7' Height='7' Fill='{DynamicResource BrushAccent}' Margin='0,0,10,0' VerticalAlignment='Center'/>
+                                <StackPanel Grid.Column='1' Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,14,0'>
+                                    <TextBlock Name='txtHubTitle' Text='Working...' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' VerticalAlignment='Center' Margin='0,0,10,0'/>
+                                    <TextBlock Name='txtHubDetail' Text='' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' MaxWidth='320'/>
+                                </StackPanel>
+                                <ProgressBar Grid.Column='2' Name='barHub' Height='5' Value='0' Maximum='100' Foreground='{DynamicResource BrushAccent}' Background='{DynamicResource BrushProgressTrack}' BorderThickness='0' VerticalAlignment='Center' Margin='0,0,12,0'/>
+                                <StackPanel Grid.Column='3' Orientation='Horizontal' VerticalAlignment='Center' Margin='0,0,12,0'>
+                                    <TextBlock Name='txtHubCount' Text='' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushAccent}' VerticalAlignment='Center' Margin='0,0,8,0'/>
+                                    <TextBlock Name='txtHubElapsed' Text='00:00' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' VerticalAlignment='Center'/>
+                                </StackPanel>
+                                <Button Grid.Column='4' Name='btnHubCancel' Content='Cancel' Style='{StaticResource GhostBtn}' Padding='10,3' FontSize='{DynamicResource FontCaption}' VerticalAlignment='Center'/>
+                            </Grid>
+                        </Border>
+
+                        <TabControl Grid.Row='1' Name='mainTabControl' Background='Transparent' BorderThickness='0'>
                         <TabControl.ItemContainerStyle>
                             <Style TargetType='TabItem'>
                                 <Setter Property='Visibility' Value='Collapsed'/>
                             </Style>
                         </TabControl.ItemContainerStyle>
 
-                        <!-- ================= TAB 0: DASHBOARD ================= -->
+                        <!-- ================= TAB 0: DASHBOARD (TRIMMED, ZERO-SCROLL) ================= -->
                         <TabItem>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height='Auto'/>
-                                    <RowDefinition Height='Auto'/>
-                                    <RowDefinition Height='*'/>
-                                </Grid.RowDefinitions>
+                            <ScrollViewer Name='dashScrollViewer' VerticalScrollBarVisibility='Auto'>
+                                <StackPanel>
+                                    <!-- Row 1: Compact System Health Bar -->
+                                    <Border Style='{StaticResource Card}' CornerRadius='10' Padding='18,14' Margin='0,0,0,12'>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width='Auto'/>
+                                                <ColumnDefinition Width='*'/>
+                                                <ColumnDefinition Width='Auto'/>
+                                            </Grid.ColumnDefinitions>
 
-                                <Grid Grid.Row='0' Margin='0,0,0,14'>
-                                    <StackPanel>
-                                        <TextBlock Text='System Health' Style='{StaticResource PageTitle}'/>
-                                        <TextBlock Text='Storage, startup load and memory in one view - with a single safe action.' Style='{StaticResource PageDescription}'/>
-                                    </StackPanel>
-                                    <StackPanel Orientation='Horizontal' HorizontalAlignment='Right' VerticalAlignment='Center'>
-                                        <Button Name='btnDashboardRefresh' Content='Refresh' Style='{StaticResource SecondaryBtn}' Margin='0,0,8,0'/>
-                                        <Button Name='btnQuickClean' Content='Quick Clean (Preview)' Style='{StaticResource PrimaryBtn}' Padding='18,8' FontSize='{DynamicResource FontCaption}'/>
-                                    </StackPanel>
-                                </Grid>
+                                            <!-- Health Score Gauge (76x76) -->
+                                            <Grid Grid.Column='0' Width='76' Height='76' Margin='0,0,18,0' VerticalAlignment='Center'>
+                                                <Ellipse Stroke='{DynamicResource BrushProgressTrack}' StrokeThickness='7'/>
+                                                <Path Name='ringHealth' Stroke='{DynamicResource BrushSuccess}' StrokeThickness='7' StrokeEndLineCap='Round'/>
+                                                <StackPanel VerticalAlignment='Center' HorizontalAlignment='Center'>
+                                                    <TextBlock Name='txtHealthScore' Text='--' FontSize='{DynamicResource FontTitle}' FontWeight='Bold' Foreground='{DynamicResource BrushTitleText}' HorizontalAlignment='Center' Margin='0,-1,0,0'/>
+                                                    <TextBlock Text='/ 100' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' HorizontalAlignment='Center' Margin='0,-3,0,0'/>
+                                                </StackPanel>
+                                            </Grid>
 
-                                <Grid Grid.Row='1' Margin='0,0,0,12'>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width='Auto'/>
-                                        <ColumnDefinition Width='*'/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <!-- Health score: the number plus the factors behind it. -->
-                                    <Border Grid.Column='0' Width='300' Style='{StaticResource Card}' CornerRadius='8' Padding='16' Margin='0,0,10,0'>
-                                        <StackPanel>
-                                            <TextBlock Text='Health Score' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,4'/>
-                                            <StackPanel Orientation='Horizontal'>
-                                                <TextBlock Name='txtHealthScore' Text='--' FontSize='{DynamicResource FontHero}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
-                                                <TextBlock Text='/ 100' FontSize='{DynamicResource FontStrong}' Foreground='{DynamicResource BrushTextMuted}' VerticalAlignment='Bottom' Margin='6,0,0,8'/>
+                                            <!-- Verdict + Factors (only shown if deductions exist) -->
+                                            <StackPanel Grid.Column='1' VerticalAlignment='Center' Margin='0,0,16,0'>
+                                                <StackPanel Orientation='Horizontal' Margin='0,0,0,3'>
+                                                    <TextBlock Name='txtHealthHeadline' Text='System Health' Style='{StaticResource PageTitle}' VerticalAlignment='Center'/>
+                                                    <Border Name='bdrHealthBadge' Background='{DynamicResource BrushSuccessBg}' CornerRadius='5' Padding='8,2' Margin='10,0,0,0' VerticalAlignment='Center'>
+                                                        <TextBlock Name='txtHealthBadge' Text='Healthy' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushSuccess}'/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Name='txtHealthVerdict' Text='Scanning drives, SSD health, and memory...' Style='{StaticResource PageDescription}' Margin='0,0,0,2'/>
+                                                <StackPanel Name='pnlHealthFactors'/>
                                             </StackPanel>
-                                            <TextBlock Name='txtHealthVerdict' Text='Calculating...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextWrapping='Wrap' Margin='0,0,0,10'/>
-                                            <StackPanel Name='pnlHealthFactors'/>
-                                        </StackPanel>
+
+                                            <!-- Actions -->
+                                            <StackPanel Grid.Column='2' Orientation='Horizontal' VerticalAlignment='Center'>
+                                                <Button Name='btnDashboardRefresh' Content='Rescan' Style='{StaticResource GhostBtn}' Padding='14,8' Margin='0,0,8,0'/>
+                                                <Button Name='btnQuickClean' Content='Quick Clean (Preview)' Style='{StaticResource PrimaryBtn}' Padding='16,8'/>
+                                            </StackPanel>
+                                        </Grid>
                                     </Border>
 
-                                    <Grid Grid.Column='1'>
+                                    <!-- Row 2: All Local Drives + SSD & Disk Health -->
+                                    <Grid Margin='0,0,0,12'>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width='1.12*'/>
+                                            <ColumnDefinition Width='1*'/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- All Local Drives -->
+                                        <Border Grid.Column='0' Style='{StaticResource Card}' Padding='16' Margin='0,0,6,0'>
+                                            <StackPanel>
+                                                <Grid Margin='0,0,0,10'>
+                                                    <StackPanel>
+                                                        <TextBlock Text='All Local Drives' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
+                                                        <TextBlock Text='Click any volume to open in Storage Cleaner' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                                    </StackPanel>
+                                                    <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushDivider}' BorderThickness='1' CornerRadius='5' Padding='8,2' HorizontalAlignment='Right' VerticalAlignment='Center'>
+                                                        <TextBlock Name='txtDashDriveCount' Text='-- volumes' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTextSecondary}'/>
+                                                    </Border>
+                                                </Grid>
+                                                <StackPanel Name='pnlDashAllDrives'/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Physical Disk & SSD Health -->
+                                        <Border Grid.Column='1' Style='{StaticResource Card}' Padding='16' Margin='6,0,0,0'>
+                                            <StackPanel>
+                                                <Grid Margin='0,0,0,10'>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width='*'/>
+                                                        <ColumnDefinition Width='Auto'/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column='0' Margin='0,0,8,0'>
+                                                        <TextBlock Text='SSD &amp; Disk Health' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
+                                                        <TextBlock Text='Physical NVMe, SSD &amp; HDD telemetry' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextTrimming='CharacterEllipsis'/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column='1' Orientation='Horizontal' VerticalAlignment='Center'>
+                                                        <TextBlock Name='txtDashSsdStatus' Text='Checking...' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushSuccess}' VerticalAlignment='Center' Margin='0,0,8,0'/>
+                                                        <Button Name='btnRefreshSsdHealth' Content='Recheck' Style='{StaticResource GhostBtn}' Padding='9,4'/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <StackPanel Name='pnlDashSsdHealth'/>
+                                                <TextBlock Name='txtDashSsdPool' Text='' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' Margin='2,2,0,0' TextTrimming='CharacterEllipsis'/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Row 3: Compact 4-Up System Vitals -->
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width='*'/>
                                             <ColumnDefinition Width='*'/>
                                             <ColumnDefinition Width='*'/>
+                                            <ColumnDefinition Width='*'/>
                                         </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height='Auto'/>
-                                            <RowDefinition Height='Auto'/>
-                                        </Grid.RowDefinitions>
 
-                                        <!-- Drive capacity ring -->
-                                        <Border Grid.Column='0' Grid.Row='0' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='0,0,6,6'>
-                                            <StackPanel Orientation='Horizontal'>
-                                                <Grid Width='64' Height='64' Margin='0,0,12,0'>
-                                                    <Ellipse Stroke='{DynamicResource BrushProgressTrack}' StrokeThickness='8'/>
-                                                    <Path Name='ringDrive' Stroke='{DynamicResource BrushAccent}' StrokeThickness='8' StrokeEndLineCap='Round'/>
-                                                    <TextBlock Name='txtDashRing' Text='--%' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' HorizontalAlignment='Center' VerticalAlignment='Center'/>
-                                                </Grid>
-                                                <StackPanel VerticalAlignment='Center'>
-                                                    <TextBlock Text='Drive Capacity' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                    <TextBlock Name='txtDashDrive' Text='-- GB free' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <Border Grid.Column='1' Grid.Row='0' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='3,0,3,6'>
+                                        <Border Grid.Column='0' Style='{StaticResource Card}' Padding='14' Margin='0,0,6,0'>
                                             <StackPanel>
                                                 <TextBlock Text='Reclaimable Caches' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                <TextBlock Name='txtDashReclaim' Text='-- MB' FontSize='{DynamicResource FontMetric}' FontWeight='SemiBold' Foreground='{DynamicResource BrushAccent}'/>
-                                                <TextBlock Name='txtDashReclaimNote' Text='Detected targets' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}'/>
+                                                <TextBlock Name='txtDashReclaim' Text='-- MB' FontSize='{DynamicResource FontMetric}' FontWeight='SemiBold' Foreground='{DynamicResource BrushAccent}' Margin='0,4,0,2' TextTrimming='CharacterEllipsis'/>
+                                                <TextBlock Name='txtDashReclaimNote' Text='Scanning targets...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextTrimming='CharacterEllipsis'/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Grid.Column='2' Grid.Row='0' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='6,0,0,6'>
+                                        <Border Grid.Column='1' Style='{StaticResource Card}' Padding='14' Margin='3,0,3,0'>
                                             <StackPanel>
-                                                <TextBlock Text='Last Cleanup' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                <TextBlock Name='txtDashLastClean' Text='No runs yet' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' TextTrimming='CharacterEllipsis'/>
-                                                <TextBlock Name='txtDashLastCleanNote' Text='--' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextTrimming='CharacterEllipsis'/>
+                                                <Grid>
+                                                    <TextBlock Text='Memory' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                                    <TextBlock Name='txtDashRamDetail' Text='-- / -- GB' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' HorizontalAlignment='Right'/>
+                                                </Grid>
+                                                <TextBlock Name='txtDashRam' Text='--%' FontSize='{DynamicResource FontMetric}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,4,0,6'/>
+                                                <ProgressBar Name='barDashRam' Height='4' Value='0' Maximum='100' Foreground='{DynamicResource BrushAccent}' Background='{DynamicResource BrushProgressTrack}' BorderThickness='0'/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Grid.Column='0' Grid.Row='1' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='0,0,6,0'>
+                                        <Border Grid.Column='2' Style='{StaticResource Card}' Padding='14' Margin='3,0,3,0'>
                                             <StackPanel>
-                                                <TextBlock Text='Startup Impact' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                <TextBlock Name='txtDashStartup' Text='-- entries' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
+                                                <Grid>
+                                                    <TextBlock Text='CPU Load' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                                    <TextBlock Name='txtDashStartup' Text='Ready' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' HorizontalAlignment='Right'/>
+                                                </Grid>
+                                                <StackPanel Orientation='Horizontal' Margin='0,4,0,2'>
+                                                    <TextBlock Name='txtDashCpuLoad' Text='--%' FontSize='{DynamicResource FontMetric}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' VerticalAlignment='Bottom' Margin='0,0,8,0'/>
+                                                    <TextBlock Name='txtDashCpuName' Text='Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Bottom' Margin='0,0,0,2' TextTrimming='CharacterEllipsis' MaxWidth='135'/>
+                                                </StackPanel>
+                                                <TextBlock Name='txtDashCpuCores' Text='-- threads' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextTrimming='CharacterEllipsis'/>
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Grid.Column='1' Grid.Row='1' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='3,0,3,0'>
+                                        <Border Grid.Column='3' Style='{StaticResource Card}' Padding='14' Margin='6,0,0,0'>
                                             <StackPanel>
-                                                <TextBlock Text='Memory Load' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                <TextBlock Name='txtDashRam' Text='--%' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <Border Grid.Column='2' Grid.Row='1' Style='{StaticResource Card}' CornerRadius='8' Padding='14' Margin='6,0,0,0'>
-                                            <StackPanel>
-                                                <TextBlock Text='System Uptime' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                                <TextBlock Name='txtDashUptime' Text='--' FontSize='{DynamicResource FontStrong}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}'/>
+                                                <Grid>
+                                                    <TextBlock Text='Power &amp; Uptime' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                                    <TextBlock Name='txtDashPower' Text='AC' FontSize='{DynamicResource FontCaption}' FontWeight='SemiBold' Foreground='{DynamicResource BrushSuccess}' HorizontalAlignment='Right'/>
+                                                </Grid>
+                                                <TextBlock Name='txtDashUptime' Text='--' FontSize='{DynamicResource FontMetric}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,4,0,2' TextTrimming='CharacterEllipsis'/>
+                                                <TextBlock Name='txtDashPowerSub' Text='Checking power...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextTrimming='CharacterEllipsis'/>
+                                                <TextBlock Name='txtDashOs' Text='' Visibility='Collapsed'/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-                                </Grid>
-
-                                <Border Grid.Row='2' Style='{StaticResource Card}' CornerRadius='8' Padding='16'>
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height='Auto'/>
-                                            <RowDefinition Height='*'/>
-                                        </Grid.RowDefinitions>
-                                        <TextBlock Grid.Row='0' Text='Recent Activity' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,8'/>
-                                        <ScrollViewer Grid.Row='1' VerticalScrollBarVisibility='Auto'>
-                                            <StackPanel Name='pnlDashActivity'/>
-                                        </ScrollViewer>
-                                    </Grid>
-                                </Border>
-                            </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
                         </TabItem>
 
                         <!-- ================= TAB 1: STORAGE CLEANER ================= -->
@@ -1303,11 +1426,11 @@ namespace OmniClean {
                                     <Grid Grid.Row='0' Margin='0,0,0,14'>
                                         <StackPanel>
                                             <TextBlock Text='Large Files Profiler' Style='{StaticResource PageTitle}'/>
-                                            <TextBlock Name='txtLargeFilesSummary' Text='Discover large files (&gt;100 MB) consuming your storage space.' Style='{StaticResource PageDescription}'/>
+                                            <TextBlock Name='txtLargeFilesSummary' Text='Click Start Scan to locate files larger than 100 MB on this drive.' Style='{StaticResource PageDescription}'/>
                                         </StackPanel>
                                         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right'>
                                             <Button Name='btnStopLargeFiles' Content='Stop' Style='{StaticResource SecondaryBtn}' Padding='14,8' Margin='0,0,8,0' Visibility='Collapsed'/>
-                                            <Button Name='btnScanLargeFiles' Content='Scan for Large Files' Style='{StaticResource PrimaryBtn}' Padding='16,8'/>
+                                            <Button Name='btnScanLargeFiles' Content='Start Scan' Style='{StaticResource PrimaryBtn}' Padding='18,8'/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1337,12 +1460,12 @@ namespace OmniClean {
                                     <Grid Grid.Row='0' Margin='0,0,0,14'>
                                         <StackPanel>
                                             <TextBlock Text='Duplicate Finder' Style='{StaticResource PageTitle}'/>
-                                            <TextBlock Name='txtDuplicatesSummary' Text='Scans user folders for 100% byte-matched duplicate files using SHA-256 hashing.' Style='{StaticResource PageDescription}'/>
+                                            <TextBlock Name='txtDuplicatesSummary' Text='Click Start Scan to find byte-identical duplicates using SHA-256 hashing.' Style='{StaticResource PageDescription}'/>
                                         </StackPanel>
                                         <StackPanel Orientation='Horizontal' HorizontalAlignment='Right'>
                                             <Button Name='btnCleanAllDuplicates' Content='Delete All Duplicate Copies' Style='{StaticResource SecondaryBtn}' Margin='0,0,8,0' Padding='14,8'/>
                                             <Button Name='btnStopDuplicates' Content='Stop' Style='{StaticResource SecondaryBtn}' Padding='14,8' Margin='0,0,8,0' Visibility='Collapsed'/>
-                                            <Button Name='btnScanDuplicates' Content='Find Duplicates' Style='{StaticResource PrimaryBtn}' Padding='16,8'/>
+                                            <Button Name='btnScanDuplicates' Content='Start Scan' Style='{StaticResource PrimaryBtn}' Padding='18,8'/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1443,103 +1566,7 @@ namespace OmniClean {
                             </Border>
                         </TabItem>
 
-                        <!-- ================= TAB 5: AUTOMATION & ABOUT ================= -->
-                        <TabItem>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height='Auto'/>
-                                    <RowDefinition Height='*'/>
-                                </Grid.RowDefinitions>
-
-                                <Grid Grid.Row='0' Margin='0,0,0,14'>
-                                    <StackPanel>
-                                        <TextBlock Text='Settings &amp; About' Style='{StaticResource PageTitle}'/>
-                                        <TextBlock Text='Scheduled maintenance, appearance, safety guarantees and build information.' Style='{StaticResource PageDescription}'/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <Grid Grid.Row='1'>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width='*'/>
-                                    <ColumnDefinition Width='*'/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Left Card: Maintenance Automation -->
-                                <Border Grid.Column='0' Style='{StaticResource Card}' Padding='20' Margin='0,0,8,0'>
-                                    <StackPanel>
-                                        <TextBlock Text='Automated Maintenance' Style='{StaticResource SectionTitle}' Margin='0,0,0,6'/>
-                                        <TextBlock Text='Schedule silent background cleaning via Windows Task Scheduler. Cleans Recycle Bin, temp files, and caches automatically.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextWrapping='Wrap' Margin='0,0,0,16'/>
-
-                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='6' Padding='14' Margin='0,0,0,16'>
-                                            <StackPanel>
-                                                <CheckBox Name='chkAutoClean' Content='Run weekly auto-clean (Sundays at 12:00 PM)' Margin='0,0,0,8'/>
-                                                <TextBlock Name='txtScheduleStatus' Text='Status: Checking schedule...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <TextBlock Text='Quick Actions' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,10'/>
-                                        <Button Name='btnCreateShortcut' Content='Create Desktop Shortcut' Style='{StaticResource SecondaryBtn}' Padding='14,8' Margin='0,0,0,8' HorizontalAlignment='Stretch'/>
-                                        <Button Name='btnTestSilentClean' Content='Run Silent Clean Now (Test Run)' Style='{StaticResource SecondaryBtn}' Padding='14,8' HorizontalAlignment='Stretch'/>
-
-                                        <TextBlock Text='Appearance &amp; Preferences' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,18,0,10'/>
-
-                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='6' Padding='14'>
-                                            <StackPanel>
-                                                <Grid Margin='0,0,0,8'>
-                                                    <TextBlock Text='Theme' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
-                                                    <ComboBox Name='cmbTheme' Width='150' Height='24' HorizontalAlignment='Right'/>
-                                                </Grid>
-                                                <Grid Margin='0,0,0,10'>
-                                                    <TextBlock Text='Accent colour' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
-                                                    <ComboBox Name='cmbAccent' Width='150' Height='24' HorizontalAlignment='Right'/>
-                                                </Grid>
-                                                <CheckBox Name='chkDefaultDryRun' Content='Start with Dry Run (preview) enabled' FontSize='{DynamicResource FontCaption}' Margin='0,0,0,6'/>
-                                                <CheckBox Name='chkRestorePoint' Content='Create a restore point before a live cleanup' FontSize='{DynamicResource FontCaption}' Margin='0,0,0,10'/>
-                                                <Grid Margin='0,0,0,8'>
-                                                    <TextBlock Text='History retention (days)' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
-                                                    <TextBox Name='txtRetentionDays' Width='90' HorizontalAlignment='Right' Background='{DynamicResource BrushCheckboxBg}' Foreground='{DynamicResource BrushTitleText}' BorderBrush='{DynamicResource BrushComboBorder}' BorderThickness='1' Padding='6,3'/>
-                                                </Grid>
-                                                <TextBlock Name='txtSettingsStatus' Text='' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextWrapping='Wrap'/>
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- Right Card: About & Hardware Telemetry -->
-                                <Border Grid.Column='1' Style='{StaticResource Card}' Padding='20' Margin='8,0,0,0'>
-                                    <StackPanel>
-                                        <TextBlock Text='System Specifications' FontSize='{DynamicResource FontSubtitle}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,6'/>
-                                        <TextBlock Name='txtEditionLabel' Text='OmniClean Standalone Edition' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,14'/>
-
-                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='6' Padding='14' Margin='0,0,0,16'>
-                                            <StackPanel>
-                                                <TextBlock Name='txtSysSpecOs' Text='OS: Windows' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,4'/>
-                                                <TextBlock Name='txtSysSpecCpu' Text='CPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,4'/>
-                                                <TextBlock Name='txtSysSpecRam' Text='RAM: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,4'/>
-                                                <TextBlock Name='txtSysSpecGpu' Text='GPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}'/>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <TextBlock Text='Safety Guarantees' Style='{StaticResource SectionTitle}' Margin='0,0,0,8'/>
-                                        <TextBlock Text='• Never touches browser passwords, cookies, or active sessions.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,4'/>
-                                        <TextBlock Text='• Leaves personal documents and project files untouched.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,4'/>
-                                        <TextBlock Text='• Zero background resident processes when closed.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,16'/>
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width='*'/>
-                                                <ColumnDefinition Width='*'/>
-                                            </Grid.ColumnDefinitions>
-                                            <Button Name='btnCheckUpdates' Grid.Column='0' Content='Check for Updates' Style='{StaticResource SecondaryBtn}' Padding='10,8' Margin='0,0,4,0'/>
-                                            <Button Name='btnOpenGitHub' Grid.Column='1' Content='GitHub Repository' Style='{StaticResource SecondaryBtn}' Padding='10,8' Margin='4,0,0,0'/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-                                </Grid>
-                            </Grid>
-                        </TabItem>
-
-                        <!-- ================= TAB 7: APP UNINSTALLER ================= -->
+                        <!-- ================= TAB 6: APP UNINSTALLER ================= -->
                         <TabItem>
                             <Border Style='{StaticResource Card}' Padding='18'>
                                 <Grid>
@@ -1697,7 +1724,7 @@ namespace OmniClean {
                                                 </ScrollViewer>
                                             </Grid>
                                         </Border>
-                                        <Border Grid.Column='1' Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='6' Padding='12' Margin='6,0,0,0'>
+                                        <Border Grid.Column='1' Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='8' Padding='12' Margin='6,0,0,0'>
                                             <Grid>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height='Auto'/>
@@ -1713,7 +1740,104 @@ namespace OmniClean {
                                 </Grid>
                             </Border>
                         </TabItem>
+
+                        <!-- ================= TAB 9: SETTINGS & ABOUT (LAST) ================= -->
+                        <TabItem>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height='Auto'/>
+                                    <RowDefinition Height='*'/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row='0' Margin='0,0,0,14'>
+                                    <StackPanel>
+                                        <TextBlock Text='Settings &amp; About' Style='{StaticResource PageTitle}'/>
+                                        <TextBlock Text='Scheduled maintenance, appearance, safety guarantees and build information.' Style='{StaticResource PageDescription}'/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Grid.Row='1'>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width='*'/>
+                                    <ColumnDefinition Width='*'/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left Card: Maintenance Automation -->
+                                <Border Grid.Column='0' Style='{StaticResource Card}' Padding='20' Margin='0,0,8,0'>
+                                    <StackPanel>
+                                        <TextBlock Text='Automated Maintenance' Style='{StaticResource SectionTitle}' Margin='0,0,0,6'/>
+                                        <TextBlock Text='Schedule silent background cleaning via Windows Task Scheduler. Cleans Recycle Bin, temp files, and caches automatically.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' TextWrapping='Wrap' Margin='0,0,0,16'/>
+
+                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='8' Padding='14' Margin='0,0,0,16'>
+                                            <StackPanel>
+                                                <CheckBox Name='chkAutoClean' Content='Run weekly auto-clean (Sundays at 12:00 PM)' Margin='0,0,0,8'/>
+                                                <TextBlock Name='txtScheduleStatus' Text='Status: Checking schedule...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}'/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock Text='Quick Actions' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,10'/>
+                                        <Button Name='btnCreateShortcut' Content='Create Desktop Shortcut' Style='{StaticResource SecondaryBtn}' Padding='14,8' Margin='0,0,0,8' HorizontalAlignment='Stretch'/>
+                                        <Button Name='btnTestSilentClean' Content='Run Silent Clean Now (Test Run)' Style='{StaticResource SecondaryBtn}' Padding='14,8' HorizontalAlignment='Stretch'/>
+
+                                        <TextBlock Text='Appearance &amp; Preferences' FontSize='{DynamicResource FontBody}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,18,0,10'/>
+
+                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='8' Padding='14'>
+                                            <StackPanel>
+                                                <Grid Margin='0,0,0,8'>
+                                                    <TextBlock Text='Theme' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
+                                                    <ComboBox Name='cmbTheme' Width='150' Height='24' HorizontalAlignment='Right'/>
+                                                </Grid>
+                                                <Grid Margin='0,0,0,10'>
+                                                    <TextBlock Text='Accent colour' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
+                                                    <ComboBox Name='cmbAccent' Width='150' Height='24' HorizontalAlignment='Right'/>
+                                                </Grid>
+                                                <CheckBox Name='chkDefaultDryRun' Content='Start with Dry Run (preview) enabled' FontSize='{DynamicResource FontCaption}' Margin='0,0,0,6'/>
+                                                <CheckBox Name='chkRestorePoint' Content='Create a restore point before a live cleanup' FontSize='{DynamicResource FontCaption}' Margin='0,0,0,10'/>
+                                                <Grid Margin='0,0,0,8'>
+                                                    <TextBlock Text='History retention (days)' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' VerticalAlignment='Center'/>
+                                                    <TextBox Name='txtRetentionDays' Width='90' HorizontalAlignment='Right' Background='{DynamicResource BrushCheckboxBg}' Foreground='{DynamicResource BrushTitleText}' BorderBrush='{DynamicResource BrushComboBorder}' BorderThickness='1' Padding='6,3'/>
+                                                </Grid>
+                                                <TextBlock Name='txtSettingsStatus' Text='' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextMuted}' TextWrapping='Wrap'/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Right Card: About & Hardware Telemetry -->
+                                <Border Grid.Column='1' Style='{StaticResource Card}' Padding='20' Margin='8,0,0,0'>
+                                    <StackPanel>
+                                        <TextBlock Text='System Specifications' FontSize='{DynamicResource FontSubtitle}' FontWeight='SemiBold' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,6'/>
+                                        <TextBlock Name='txtEditionLabel' Text='OmniClean Standalone Edition' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,14'/>
+
+                                        <Border Background='{DynamicResource BrushInnerPanel}' BorderBrush='{DynamicResource BrushCardBorder}' BorderThickness='1' CornerRadius='8' Padding='14' Margin='0,0,0,16'>
+                                            <StackPanel>
+                                                <TextBlock Name='txtSysSpecOs' Text='OS: Windows' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTitleText}' Margin='0,0,0,4'/>
+                                                <TextBlock Name='txtSysSpecCpu' Text='CPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,4'/>
+                                                <TextBlock Name='txtSysSpecRam' Text='RAM: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}' Margin='0,0,0,4'/>
+                                                <TextBlock Name='txtSysSpecGpu' Text='GPU: Detecting...' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushTextSecondary}'/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock Text='Safety Guarantees' Style='{StaticResource SectionTitle}' Margin='0,0,0,8'/>
+                                        <TextBlock Text='• Never touches browser passwords, cookies, or active sessions.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,4'/>
+                                        <TextBlock Text='• Leaves personal documents and project files untouched.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,4'/>
+                                        <TextBlock Text='• Zero background resident processes when closed.' FontSize='{DynamicResource FontCaption}' Foreground='{DynamicResource BrushSuccess}' Margin='0,0,0,16'/>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width='*'/>
+                                                <ColumnDefinition Width='*'/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Name='btnCheckUpdates' Grid.Column='0' Content='Check for Updates' Style='{StaticResource SecondaryBtn}' Padding='10,8' Margin='0,0,4,0'/>
+                                            <Button Name='btnOpenGitHub' Grid.Column='1' Content='GitHub Repository' Style='{StaticResource SecondaryBtn}' Padding='10,8' Margin='4,0,0,0'/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                </Grid>
+                            </Grid>
+                        </TabItem>
                     </TabControl>
+                    </Grid>
                 </Border>
             </Grid>
         </Grid>
@@ -2011,7 +2135,7 @@ namespace OmniClean {
                 LoadSettings();
                 ApplyTheme();
                 PruneHistory();
-                SwitchTab(appSettings.StartupPage >= 0 && appSettings.StartupPage <= TAB_RESTORE
+                SwitchTab(appSettings.StartupPage >= 0 && appSettings.StartupPage <= TAB_SETTINGS
                     ? appSettings.StartupPage : TAB_DASHBOARD);
                 PopulateDrives();
                 InitCategoryDefinitions();
@@ -2122,11 +2246,8 @@ namespace OmniClean {
             SetNavState(btnNavHistory, barNavHistory, index == TAB_HISTORY);
             SetNavState(btnNavRestore, barNavRestore, index == TAB_RESTORE);
 
-            if (index == TAB_LARGE_FILES && allLargeFiles.Count == 0) {
-                ScanLargeFilesAsync();
-            } else if (index == TAB_DUPLICATES && duplicateGroups.Count == 0) {
-                ScanDuplicatesAsync();
-            } else if (index == TAB_STARTUP && startupApps.Count == 0) {
+            // Large Files and Duplicate Finder wait for the user to click Start Scan.
+            if (index == TAB_STARTUP && startupApps.Count == 0) {
                 ScanStartupAppsAsync();
             } else if (index == TAB_DEBLOAT && !debloatCatalogueLoaded) {
                 LoadDebloatCatalogueAsync();
@@ -2144,7 +2265,7 @@ namespace OmniClean {
         static void SetNavState(Button btn, Border bar, bool isActive) {
             if (btn == null || bar == null) return;
             bar.Visibility = isActive ? Visibility.Visible : Visibility.Collapsed;
-            btn.Background = isActive ? ThemeBrush("BrushNavActive") : Brushes.Transparent;
+            btn.Background = isActive ? ThemeBrush("BrushAccentBg") : Brushes.Transparent;
             bar.Background = ThemeBrush("BrushAccent");
             btn.Foreground = ThemeBrush(isActive ? "BrushTitleText" : "BrushTextSecondary");
             btn.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
@@ -2160,10 +2281,13 @@ namespace OmniClean {
                 try {
                     TimeSpan uptime = TimeSpan.FromMilliseconds(Environment.TickCount);
                     string upStr = string.Format("Uptime: {0}d {1}h {2}m", uptime.Days, uptime.Hours, uptime.Minutes);
-                    txtHeaderUptimePill.Text = upStr;
+                    string upShort = string.Format("{0}d {1}h {2}m", uptime.Days, uptime.Hours, uptime.Minutes);
                     txtSidebarUptime.Text = upStr;
                     RefreshRamMetrics();
-                    if (txtDashUptime != null) txtDashUptime.Text = string.Format("{0}d {1}h {2}m", uptime.Days, uptime.Hours, uptime.Minutes);
+                    if (txtHeaderUptimePill != null) {
+                        txtHeaderUptimePill.Text = string.Format("CPU {0}%  ·  RAM {1}%  ·  Up {2}", latestCpuPct, latestRamPct, upShort);
+                    }
+                    if (txtDashUptime != null) txtDashUptime.Text = upShort;
                 } catch { }
             };
             timer.Start();
@@ -2486,7 +2610,9 @@ namespace OmniClean {
             txtDesc.Text = desc;
             txtDesc.FontSize = Tokens.FontCaption;
             txtDesc.Foreground = ThemeBrush("BrushTextMuted");
-            txtDesc.Margin = new Thickness(0, 2, 0, 0);
+            txtDesc.Margin = new Thickness(0, 2, 12, 0);
+            txtDesc.TextTrimming = TextTrimming.CharacterEllipsis;
+            txtDesc.ToolTip = desc;
 
             sp.Children.Add(titleRow);
             sp.Children.Add(txtDesc);

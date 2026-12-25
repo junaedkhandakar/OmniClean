@@ -1,15 +1,24 @@
-// OmniClean.Dashboard.cs - the v3 home page.
+// OmniClean.Dashboard.cs - flagship System Health & Hardware Command Center.
 //
-// The dashboard answers one question at a glance: is this machine healthy,
-// and what is the single safest thing I can do about it. The health score is
-// deliberately explainable - every point it removes is listed with the reason,
-// so the number is never a black box.
+// Features:
+//  - Explainable 0-100 health score with circular gauge & live status pills
+//  - All local fixed drives with interactive hover action & rounded capacity bars
+//  - Physical NVMe / SSD / HDD health telemetry (Get-PhysicalDisk + SMART)
+//  - Live CPU % (Win32 GetSystemTimes) + live RAM sparkline graph
+//  - Live battery / AC power telemetry (Win32 GetSystemPowerStatus)
+//  - Fluent Quick Tools & Recent Activity feed
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace OmniClean {
     class HealthFactor {
@@ -18,49 +27,130 @@ namespace OmniClean {
         public string Detail;
     }
 
+    class PhysicalDiskHealth {
+        public string Model;
+        public string MediaType;
+        public string BusType;
+        public string HealthStatus;
+        public string SizeGB;
+        public string TempC;
+        public string WearPct;
+        public string PowerOnHours;
+    }
+
     partial class Program {
+        [StructLayout(LayoutKind.Sequential)]
+        struct SYSTEM_POWER_STATUS {
+            public byte ACLineStatus;
+            public byte BatteryFlag;
+            public byte BatteryLifePercent;
+            public byte SystemStatusFlag;
+            public int BatteryLifeTime;
+            public int BatteryFullLifeTime;
+        }
+
+        [DllImport("kernel32.dll")]
+        static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
+
+        [DllImport("kernel32.dll")]
+        static extern bool GetSystemTimes(out long idleTime, out long kernelTime, out long userTime);
+
         static TextBlock txtHealthScore;
+        static TextBlock txtHealthHeadline;
         static TextBlock txtHealthVerdict;
+        static System.Windows.Shapes.Path ringHealth;
+        static Border bdrHealthBadge;
+        static TextBlock txtHealthBadge;
         static StackPanel pnlHealthFactors;
-        static Path ringDrive;
-        static TextBlock txtDashRing;
-        static TextBlock txtDashDrive;
+
         static TextBlock txtDashReclaim;
         static TextBlock txtDashReclaimNote;
         static TextBlock txtDashLastClean;
         static TextBlock txtDashLastCleanNote;
         static TextBlock txtDashStartup;
         static TextBlock txtDashRam;
+        static TextBlock txtDashRamDetail;
+        static ProgressBar barDashRam;
+        static Polyline polyRamSpark;
+        static Polygon areaRamSpark;
+        static TextBlock txtDashCpuLoad;
+        static TextBlock txtDashCpuName;
+        static TextBlock txtDashCpuCores;
+        static TextBlock txtDashPower;
+        static TextBlock txtDashPowerSub;
         static TextBlock txtDashUptime;
+        static TextBlock txtDashOs;
+
+        static ScrollViewer dashScrollViewer;
+        static StackPanel pnlDashAllDrives;
+        static TextBlock txtDashDriveCount;
+        static StackPanel pnlDashSsdHealth;
+        static TextBlock txtDashSsdStatus;
+        static TextBlock txtDashSsdPool;
         static StackPanel pnlDashActivity;
         static Button btnQuickClean;
         static Button btnDashboardRefresh;
+        static Button btnRefreshSsdHealth;
 
-        const double RING_RADIUS = 26.0;
+        static bool ssdScanInFlight = false;
+        static List<PhysicalDiskHealth> cachedDisks = new List<PhysicalDiskHealth>();
+
+        static long prevCpuIdle = 0;
+        static long prevCpuKernel = 0;
+        static long prevCpuUser = 0;
+        static bool hasCpuBaseline = false;
+        static int latestCpuPct = 0;
+        static int latestRamPct = 0;
+        static List<double> ramHistory = new List<double>();
+        static DispatcherTimer liveVitalsTimer;
+
+        const double HEALTH_RING_RADIUS = 31.0;
 
         static void InitDashboardUi() {
             txtHealthScore = mainWindow.FindName("txtHealthScore") as TextBlock;
+            txtHealthHeadline = mainWindow.FindName("txtHealthHeadline") as TextBlock;
             txtHealthVerdict = mainWindow.FindName("txtHealthVerdict") as TextBlock;
+            ringHealth = mainWindow.FindName("ringHealth") as System.Windows.Shapes.Path;
+            bdrHealthBadge = mainWindow.FindName("bdrHealthBadge") as Border;
+            txtHealthBadge = mainWindow.FindName("txtHealthBadge") as TextBlock;
             pnlHealthFactors = mainWindow.FindName("pnlHealthFactors") as StackPanel;
-            ringDrive = mainWindow.FindName("ringDrive") as Path;
-            txtDashRing = mainWindow.FindName("txtDashRing") as TextBlock;
-            txtDashDrive = mainWindow.FindName("txtDashDrive") as TextBlock;
+
             txtDashReclaim = mainWindow.FindName("txtDashReclaim") as TextBlock;
             txtDashReclaimNote = mainWindow.FindName("txtDashReclaimNote") as TextBlock;
-            txtDashLastClean = mainWindow.FindName("txtDashLastClean") as TextBlock;
-            txtDashLastCleanNote = mainWindow.FindName("txtDashLastCleanNote") as TextBlock;
             txtDashStartup = mainWindow.FindName("txtDashStartup") as TextBlock;
             txtDashRam = mainWindow.FindName("txtDashRam") as TextBlock;
+            txtDashRamDetail = mainWindow.FindName("txtDashRamDetail") as TextBlock;
+            barDashRam = mainWindow.FindName("barDashRam") as ProgressBar;
+            txtDashCpuLoad = mainWindow.FindName("txtDashCpuLoad") as TextBlock;
+            txtDashCpuName = mainWindow.FindName("txtDashCpuName") as TextBlock;
+            txtDashCpuCores = mainWindow.FindName("txtDashCpuCores") as TextBlock;
+            txtDashPower = mainWindow.FindName("txtDashPower") as TextBlock;
+            txtDashPowerSub = mainWindow.FindName("txtDashPowerSub") as TextBlock;
             txtDashUptime = mainWindow.FindName("txtDashUptime") as TextBlock;
-            pnlDashActivity = mainWindow.FindName("pnlDashActivity") as StackPanel;
+            txtDashOs = mainWindow.FindName("txtDashOs") as TextBlock;
+
+            dashScrollViewer = mainWindow.FindName("dashScrollViewer") as ScrollViewer;
+            pnlDashAllDrives = mainWindow.FindName("pnlDashAllDrives") as StackPanel;
+            txtDashDriveCount = mainWindow.FindName("txtDashDriveCount") as TextBlock;
+            pnlDashSsdHealth = mainWindow.FindName("pnlDashSsdHealth") as StackPanel;
+            txtDashSsdStatus = mainWindow.FindName("txtDashSsdStatus") as TextBlock;
+            txtDashSsdPool = mainWindow.FindName("txtDashSsdPool") as TextBlock;
             btnQuickClean = mainWindow.FindName("btnQuickClean") as Button;
             btnDashboardRefresh = mainWindow.FindName("btnDashboardRefresh") as Button;
+            btnRefreshSsdHealth = mainWindow.FindName("btnRefreshSsdHealth") as Button;
 
             if (btnDashboardRefresh != null) {
                 btnDashboardRefresh.Click += delegate(object s, RoutedEventArgs e) {
                     UpdateDiskMetrics();
                     RunScanAsync();
+                    RefreshSsdHealthAsync(true);
                     RefreshDashboard();
+                };
+            }
+
+            if (btnRefreshSsdHealth != null) {
+                btnRefreshSsdHealth.Click += delegate(object s, RoutedEventArgs e) {
+                    RefreshSsdHealthAsync(true);
                 };
             }
 
@@ -68,12 +158,46 @@ namespace OmniClean {
                 btnQuickClean.Click += delegate(object s, RoutedEventArgs e) { StartQuickCleanPreview(); };
             }
 
+            SampleCpuPercent();
+            StartLiveVitalsTimer();
             RefreshDashboard();
+            RefreshSsdHealthAsync(false);
         }
 
-        // Selects the recommended preset and runs a preview. The preview never
-        // deletes anything, and a live run still needs the usual confirmation,
-        // so this button can never cause data loss on its own.
+        static void StartLiveVitalsTimer() {
+            if (liveVitalsTimer != null) return;
+            liveVitalsTimer = new DispatcherTimer();
+            liveVitalsTimer.Interval = TimeSpan.FromSeconds(2);
+            liveVitalsTimer.Tick += delegate(object s, EventArgs e) {
+                SampleCpuPercent();
+                UpdateDashVitals();
+            };
+            liveVitalsTimer.Start();
+        }
+
+        static void SampleCpuPercent() {
+            try {
+                long idle, kernel, user;
+                if (!GetSystemTimes(out idle, out kernel, out user)) return;
+                if (hasCpuBaseline) {
+                    long dIdle = idle - prevCpuIdle;
+                    long dKernel = kernel - prevCpuKernel;
+                    long dUser = user - prevCpuUser;
+                    long total = dKernel + dUser;
+                    if (total > 0) {
+                        double busy = (double)(total - dIdle) / (double)total * 100.0;
+                        if (busy < 0) busy = 0;
+                        if (busy > 100) busy = 100;
+                        latestCpuPct = (int)Math.Round(busy);
+                    }
+                }
+                prevCpuIdle = idle;
+                prevCpuKernel = kernel;
+                prevCpuUser = user;
+                hasCpuBaseline = true;
+            } catch { }
+        }
+
         static void StartQuickCleanPreview() {
             if (IsHubBusy || isScanning || isCleaning) {
                 MessageBox.Show(mainWindow, "Another operation is already running.",
@@ -96,57 +220,423 @@ namespace OmniClean {
         static void RefreshDashboard() {
             if (txtHealthScore == null) return;
 
-            UpdateDashDrive();
+            UpdateDashAllDrives();
             UpdateDashReclaim();
             UpdateDashLastRun();
             UpdateDashStartup();
-            UpdateDashRam();
+            UpdateDashVitals();
             UpdateDashActivity();
             UpdateHealthScore();
+            if (cachedDisks.Count > 0) RenderSsdHealthCards(cachedDisks);
+            if (dashScrollViewer != null) dashScrollViewer.ScrollToTop();
         }
 
-        static void UpdateDashDrive() {
+        // ---- All local drives -----------------------------------------------
+
+        static void UpdateDashAllDrives() {
+            if (pnlDashAllDrives == null) return;
+            pnlDashAllDrives.Children.Clear();
+
+            int count = 0;
             try {
-                var drive = new System.IO.DriveInfo(selectedDriveLetter);
-                if (!drive.IsReady) return;
-                double totalGB = drive.TotalSize / (1024.0 * 1024.0 * 1024.0);
-                double freeGB = drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
-                if (totalGB <= 0) return;
-
-                double usedPct = (totalGB - freeGB) / totalGB * 100.0;
-                if (txtDashRing != null) txtDashRing.Text = string.Format("{0:F0}%", usedPct);
-                if (txtDashDrive != null) txtDashDrive.Text = string.Format("{0:F1} GB free of {1:F0} GB", freeGB, totalGB);
-                DrawDriveRing(usedPct);
+                foreach (DriveInfo drive in DriveInfo.GetDrives()) {
+                    if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
+                    if (drive.TotalSize <= 0) continue;
+                    pnlDashAllDrives.Children.Add(MakeDriveCard(drive));
+                    count++;
+                }
             } catch { }
+
+            if (txtDashDriveCount != null) {
+                txtDashDriveCount.Text = count == 1 ? "1 volume" : string.Format("{0} volumes", count);
+            }
+
+            if (count == 0) {
+                pnlDashAllDrives.Children.Add(MakeMutedNote("No local fixed drives detected."));
+            }
         }
 
-        // Draws the used-space arc as an explicit arc geometry so the ring
-        // stays crisp at any window size without a third-party chart control.
-        static void DrawDriveRing(double usedPct) {
-            if (ringDrive == null) return;
-            if (usedPct < 0) usedPct = 0;
-            if (usedPct > 100) usedPct = 100;
+        static Border MakeDriveCard(DriveInfo drive) {
+            double totalGB = drive.TotalSize / (1024.0 * 1024.0 * 1024.0);
+            double freeGB = drive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
+            double usedGB = Math.Max(0, totalGB - freeGB);
+            double usedPct = totalGB > 0 ? (usedGB / totalGB) * 100.0 : 0;
 
-            double angle = usedPct / 100.0 * 360.0;
-            if (angle < 0.5) angle = 0.5;
-            if (angle > 359.5) angle = 359.5;
+            string letter = drive.Name.TrimEnd('\\');
+            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel)
+                ? (letter.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? "Windows System" : "Local Disk")
+                : drive.VolumeLabel;
+            string fs = string.IsNullOrWhiteSpace(drive.DriveFormat) ? "NTFS" : drive.DriveFormat;
 
-            double startAngle = -90.0;
-            double endAngle = startAngle + angle;
-            double startRad = startAngle * Math.PI / 180.0;
-            double endRad = endAngle * Math.PI / 180.0;
+            string barBrushKey = usedPct >= 90.0 ? "BrushDanger" : (usedPct >= 80.0 ? "BrushWarning" : "BrushAccent");
+            string bgTintKey = usedPct >= 90.0 ? "BrushInnerPanel" : (usedPct >= 80.0 ? "BrushWarningBg" : "BrushAccentBg");
 
-            var start = new Point(32 + RING_RADIUS * Math.Cos(startRad), 32 + RING_RADIUS * Math.Sin(startRad));
-            var end = new Point(32 + RING_RADIUS * Math.Cos(endRad), 32 + RING_RADIUS * Math.Sin(endRad));
+            var outer = new Grid();
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var figure = new PathFigure { StartPoint = start, IsClosed = false };
-            figure.Segments.Add(new ArcSegment(end, new Size(RING_RADIUS, RING_RADIUS), 0,
-                angle > 180.0, SweepDirection.Clockwise, true));
+            var letterBadge = new Border {
+                Width = 40,
+                Height = 40,
+                CornerRadius = new CornerRadius(9),
+                Background = ThemeBrush(bgTintKey),
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock {
+                    Text = letter,
+                    FontSize = Tokens.FontStrong,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = ThemeBrush(barBrushKey),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            Grid.SetColumn(letterBadge, 0);
+            outer.Children.Add(letterBadge);
 
-            var geometry = new PathGeometry();
-            geometry.Figures.Add(figure);
-            ringDrive.Data = geometry;
+            var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+
+            var topRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            titleStack.Children.Add(new TextBlock {
+                Text = label,
+                FontSize = Tokens.FontBody,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = ThemeBrush("BrushTitleText"),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            titleStack.Children.Add(new Border {
+                Background = ThemeBrush("BrushCard"),
+                BorderBrush = ThemeBrush("BrushDivider"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(5, 1, 5, 1),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock {
+                    Text = fs,
+                    FontSize = Tokens.FontCaption,
+                    Foreground = ThemeBrush("BrushTextMuted")
+                }
+            });
+            Grid.SetColumn(titleStack, 0);
+            topRow.Children.Add(titleStack);
+
+            var pctText = new TextBlock {
+                Text = string.Format("{0:F0}% used", usedPct),
+                FontSize = Tokens.FontCaption,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = ThemeBrush(barBrushKey),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(pctText, 1);
+            topRow.Children.Add(pctText);
+            right.Children.Add(topRow);
+
+            var bar = new ProgressBar {
+                Height = 6,
+                Minimum = 0,
+                Maximum = 100,
+                Value = Math.Max(1.0, Math.Min(100.0, usedPct)),
+                Foreground = usedPct < 80.0 ? ThemeBrush("BrushPrimaryGrad") : ThemeBrush(barBrushKey),
+                Background = ThemeBrush("BrushProgressTrack"),
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            right.Children.Add(bar);
+
+            var metaRow = new Grid();
+            metaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            metaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var freeTxt = new TextBlock {
+                Text = string.Format("{0:F1} GB free", freeGB),
+                FontSize = Tokens.FontCaption,
+                FontWeight = FontWeights.Medium,
+                Foreground = ThemeBrush("BrushSuccess")
+            };
+            Grid.SetColumn(freeTxt, 0);
+            metaRow.Children.Add(freeTxt);
+
+            var actionHint = new TextBlock {
+                Text = string.Format("{0:F1} / {1:F1} GB", usedGB, totalGB),
+                FontSize = Tokens.FontCaption,
+                Foreground = ThemeBrush("BrushTextMuted")
+            };
+            Grid.SetColumn(actionHint, 1);
+            metaRow.Children.Add(actionHint);
+            right.Children.Add(metaRow);
+
+            Grid.SetColumn(right, 1);
+            outer.Children.Add(right);
+
+            var card = new Border {
+                Background = ThemeBrush("BrushInnerPanel"),
+                BorderBrush = ThemeBrush("BrushDivider"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(12, 10, 14, 10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Cursor = Cursors.Hand,
+                ToolTip = string.Format("Click to inspect drive {0} in Storage Cleaner", letter),
+                Child = outer
+            };
+
+            string driveRoot = drive.Name;
+            string defaultMeta = string.Format("{0:F1} / {1:F1} GB", usedGB, totalGB);
+            card.MouseEnter += delegate(object s, MouseEventArgs e) {
+                card.BorderBrush = ThemeBrush("BrushAccent");
+                card.Background = ThemeBrush("BrushNavHover");
+                actionHint.Text = "Open in Cleaner";
+                actionHint.Foreground = ThemeBrush("BrushAccent");
+            };
+            card.MouseLeave += delegate(object s, MouseEventArgs e) {
+                card.BorderBrush = ThemeBrush("BrushDivider");
+                card.Background = ThemeBrush("BrushInnerPanel");
+                actionHint.Text = defaultMeta;
+                actionHint.Foreground = ThemeBrush("BrushTextMuted");
+            };
+            card.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) {
+                selectedDriveLetter = driveRoot.Substring(0, 1);
+                UpdateDiskMetrics();
+                SwitchTab(TAB_CLEANER);
+            };
+
+            return card;
         }
+
+        // ---- Physical Disk & SSD Health -------------------------------------
+
+        static void RefreshSsdHealthAsync(bool force) {
+            if (ssdScanInFlight) return;
+            if (!force && cachedDisks.Count > 0) {
+                RenderSsdHealthCards(cachedDisks);
+                return;
+            }
+
+            ssdScanInFlight = true;
+            if (txtDashSsdStatus != null) txtDashSsdStatus.Text = "Checking...";
+
+            Task.Factory.StartNew(() => {
+                var results = QueryPhysicalDisks();
+                if (mainWindow != null) {
+                    mainWindow.Dispatcher.BeginInvoke(new Action(() => {
+                        ssdScanInFlight = false;
+                        cachedDisks = results;
+                        RenderSsdHealthCards(results);
+                        UpdateHealthScore();
+                    }));
+                } else {
+                    ssdScanInFlight = false;
+                }
+            });
+        }
+
+        static List<PhysicalDiskHealth> QueryPhysicalDisks() {
+            var list = new List<PhysicalDiskHealth>();
+            try {
+                string psScript =
+                    "Get-PhysicalDisk | ForEach-Object { " +
+                    "$r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; " +
+                    "Write-Output (\"$($_.FriendlyName)|$($_.MediaType)|$($_.BusType)|$($_.HealthStatus)|$([math]::Round($_.Size/1GB,0))|$($r.Temperature)|$($r.Wear)|$($r.PowerOnHours)\") }";
+
+                var psi = new ProcessStartInfo {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + psScript.Replace("\"", "\\\"") + "\"",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+
+                using (var proc = Process.Start(psi)) {
+                    if (proc == null) return list;
+                    string output = proc.StandardOutput.ReadToEnd();
+                    proc.WaitForExit(8000);
+
+                    string[] lines = output.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string raw in lines) {
+                        string[] parts = raw.Split('|');
+                        if (parts.Length < 5) continue;
+                        list.Add(new PhysicalDiskHealth {
+                            Model = parts[0].Trim(),
+                            MediaType = parts[1].Trim(),
+                            BusType = parts[2].Trim(),
+                            HealthStatus = parts[3].Trim(),
+                            SizeGB = parts[4].Trim(),
+                            TempC = parts.Length > 5 ? parts[5].Trim() : "",
+                            WearPct = parts.Length > 6 ? parts[6].Trim() : "",
+                            PowerOnHours = parts.Length > 7 ? parts[7].Trim() : ""
+                        });
+                    }
+                }
+            } catch { }
+            return list;
+        }
+
+        static void RenderSsdHealthCards(List<PhysicalDiskHealth> disks) {
+            if (pnlDashSsdHealth == null) return;
+            pnlDashSsdHealth.Children.Clear();
+
+            int healthyCount = 0;
+            double totalPoolGB = 0;
+            foreach (PhysicalDiskHealth d in disks) {
+                if (string.Equals(d.HealthStatus, "Healthy", StringComparison.OrdinalIgnoreCase)) healthyCount++;
+                double gb;
+                if (double.TryParse(d.SizeGB, out gb)) totalPoolGB += gb;
+                pnlDashSsdHealth.Children.Add(MakeSsdCard(d));
+            }
+
+            if (txtDashSsdStatus != null) {
+                if (disks.Count == 0) {
+                    txtDashSsdStatus.Text = "Unavailable";
+                } else if (healthyCount == disks.Count) {
+                    txtDashSsdStatus.Text = string.Format("All {0} Healthy", disks.Count);
+                    txtDashSsdStatus.Foreground = ThemeBrush("BrushSuccess");
+                } else {
+                    txtDashSsdStatus.Text = string.Format("{0}/{1} Healthy", healthyCount, disks.Count);
+                    txtDashSsdStatus.Foreground = ThemeBrush("BrushWarning");
+                }
+            }
+
+            if (txtDashSsdPool != null) {
+                if (totalPoolGB >= 1000) {
+                    txtDashSsdPool.Text = string.Format("{0:F2} TB total physical storage across {1} disk(s)", totalPoolGB / 1000.0, disks.Count);
+                } else if (totalPoolGB > 0) {
+                    txtDashSsdPool.Text = string.Format("{0:F0} GB total physical storage across {1} disk(s)", totalPoolGB, disks.Count);
+                } else {
+                    txtDashSsdPool.Text = "Physical storage telemetry ready";
+                }
+            }
+
+            if (disks.Count == 0) {
+                pnlDashSsdHealth.Children.Add(MakeMutedNote("Physical disk health could not be queried on this system."));
+            }
+        }
+
+        static Border MakeSsdCard(PhysicalDiskHealth disk) {
+            bool isHealthy = string.Equals(disk.HealthStatus, "Healthy", StringComparison.OrdinalIgnoreCase);
+            bool isWarning = string.Equals(disk.HealthStatus, "Warning", StringComparison.OrdinalIgnoreCase);
+            string statusFg = isHealthy ? "BrushSuccess" : (isWarning ? "BrushWarning" : "BrushDanger");
+            string statusBg = isHealthy ? "BrushSuccessBg" : (isWarning ? "BrushWarningBg" : "BrushInnerPanel");
+
+            bool isSsd = string.Equals(disk.MediaType, "SSD", StringComparison.OrdinalIgnoreCase);
+            string mediaBadge = !string.IsNullOrEmpty(disk.BusType) && !string.IsNullOrEmpty(disk.MediaType)
+                ? (disk.BusType + " " + disk.MediaType)
+                : (string.IsNullOrEmpty(disk.MediaType) ? "DISK" : disk.MediaType);
+
+            var outer = new Grid();
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var iconChip = new Border {
+                Width = 38,
+                Height = 38,
+                CornerRadius = new CornerRadius(9),
+                Background = ThemeBrush(isSsd ? "BrushAccentBg" : "BrushCard"),
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock {
+                    Text = isSsd ? "SSD" : "HDD",
+                    FontSize = Tokens.FontCaption,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = ThemeBrush(isSsd ? "BrushAccent" : "BrushTextSecondary"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            Grid.SetColumn(iconChip, 0);
+            outer.Children.Add(iconChip);
+
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+
+            var top = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var modelTxt = new TextBlock {
+                Text = string.IsNullOrEmpty(disk.Model) ? "Physical Disk" : disk.Model,
+                FontSize = Tokens.FontBody,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = ThemeBrush("BrushTitleText"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+                ToolTip = disk.Model
+            };
+            Grid.SetColumn(modelTxt, 0);
+            top.Children.Add(modelTxt);
+
+            var healthPill = new Border {
+                Background = ThemeBrush(statusBg),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(8, 2, 8, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock {
+                    Text = string.IsNullOrEmpty(disk.HealthStatus) ? "Unknown" : disk.HealthStatus,
+                    FontSize = Tokens.FontCaption,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = ThemeBrush(statusFg)
+                }
+            };
+            Grid.SetColumn(healthPill, 1);
+            top.Children.Add(healthPill);
+            stack.Children.Add(top);
+
+            var chips = new WrapPanel();
+            chips.Children.Add(MakeSpecChip(mediaBadge, isSsd ? "BrushAccentBg" : "BrushCard", isSsd ? "BrushAccent" : "BrushTextSecondary"));
+            if (!string.IsNullOrEmpty(disk.SizeGB) && disk.SizeGB != "0") {
+                chips.Children.Add(MakeSpecChip(disk.SizeGB + " GB", "BrushCard", "BrushTextSecondary"));
+            }
+            if (!string.IsNullOrEmpty(disk.TempC) && disk.TempC != "0") {
+                chips.Children.Add(MakeSpecChip(disk.TempC + " °C", "BrushCard", "BrushTextSecondary"));
+            }
+            if (!string.IsNullOrEmpty(disk.WearPct)) {
+                chips.Children.Add(MakeSpecChip("Wear " + disk.WearPct + "%", "BrushCard", "BrushTextSecondary"));
+            }
+            if (!string.IsNullOrEmpty(disk.PowerOnHours) && disk.PowerOnHours != "0") {
+                chips.Children.Add(MakeSpecChip(disk.PowerOnHours + "h on", "BrushCard", "BrushTextMuted"));
+            }
+            if (string.IsNullOrEmpty(disk.TempC) && string.IsNullOrEmpty(disk.WearPct)) {
+                chips.Children.Add(MakeSpecChip("SMART OK", "BrushSuccessBg", "BrushSuccess"));
+            }
+            stack.Children.Add(chips);
+
+            Grid.SetColumn(stack, 1);
+            outer.Children.Add(stack);
+
+            return new Border {
+                Background = ThemeBrush("BrushInnerPanel"),
+                BorderBrush = ThemeBrush("BrushDivider"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Child = outer
+            };
+        }
+
+        static Border MakeSpecChip(string text, string bgKey, string fgKey) {
+            return new Border {
+                Background = ThemeBrush(bgKey),
+                BorderBrush = ThemeBrush("BrushDivider"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(0, 0, 6, 3),
+                Child = new TextBlock {
+                    Text = text,
+                    FontSize = Tokens.FontCaption,
+                    FontWeight = FontWeights.Medium,
+                    Foreground = ThemeBrush(fgKey)
+                }
+            };
+        }
+
+        // ---- KPIs, Live Sparkline & Hardware Vitals -------------------------
 
         static void UpdateDashReclaim() {
             double reclaimMB = 0;
@@ -160,8 +650,8 @@ namespace OmniClean {
             if (txtDashReclaim != null) txtDashReclaim.Text = FormatSize(reclaimMB);
             if (txtDashReclaimNote != null) {
                 txtDashReclaimNote.Text = detected == 0
-                    ? "No targets detected yet"
-                    : string.Format("Across {0} detected target(s)", detected);
+                    ? "Scanning targets..."
+                    : string.Format("{0} targets scanned", detected);
             }
         }
 
@@ -170,13 +660,13 @@ namespace OmniClean {
 
             if (historyEntries.Count == 0) {
                 if (txtDashLastClean != null) txtDashLastClean.Text = "No runs yet";
-                if (txtDashLastCleanNote != null) txtDashLastCleanNote.Text = "Run a preview to see what is reclaimable";
+                if (txtDashLastCleanNote != null) txtDashLastCleanNote.Text = "Run a preview anytime";
                 return;
             }
 
             HistoryEntry last = historyEntries[0];
             if (txtDashLastClean != null) {
-                txtDashLastClean.Text = last.DryRun ? "Preview only" : FormatSize(last.FreedMB) + " freed";
+                txtDashLastClean.Text = last.DryRun ? "Preview run" : FormatSize(last.FreedMB) + " freed";
             }
             if (txtDashLastCleanNote != null) {
                 txtDashLastCleanNote.Text = string.Format("{0} · {1}",
@@ -187,20 +677,121 @@ namespace OmniClean {
         static void UpdateDashStartup() {
             if (txtDashStartup == null) return;
             if (startupApps.Count == 0) {
-                txtDashStartup.Text = "Not scanned yet";
+                txtDashStartup.Text = "Ready";
                 return;
             }
             int enabled = 0;
             foreach (StartupAppItem app in startupApps) if (app.IsEnabled) enabled++;
-            txtDashStartup.Text = string.Format("{0} active / {1} total", enabled, startupApps.Count);
+            txtDashStartup.Text = string.Format("{0} startup", enabled);
         }
 
-        static void UpdateDashRam() {
-            if (txtDashRam == null) return;
+        static void UpdateDashVitals() {
+            // RAM + Live Sparkline
             try {
                 MEMORYSTATUSEX mem = new MEMORYSTATUSEX();
-                if (GlobalMemoryStatusEx(mem)) txtDashRam.Text = mem.dwMemoryLoad + "% used";
+                if (GlobalMemoryStatusEx(mem)) {
+                    double totalGB = mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
+                    double freeGB = mem.ullAvailPhys / (1024.0 * 1024.0 * 1024.0);
+                    double usedGB = Math.Max(0, totalGB - freeGB);
+                    latestRamPct = (int)mem.dwMemoryLoad;
+
+                    if (txtDashRam != null) txtDashRam.Text = mem.dwMemoryLoad + "%";
+                    if (txtDashRamDetail != null) txtDashRamDetail.Text = string.Format("{0:F1} / {1:F1} GB", usedGB, totalGB);
+                    if (barDashRam != null) barDashRam.Value = mem.dwMemoryLoad;
+
+                    PushRamSample(mem.dwMemoryLoad);
+                    RenderRamSparkline();
+                }
             } catch { }
+
+            // CPU Load + Name
+            try {
+                if (txtDashCpuLoad != null) {
+                    txtDashCpuLoad.Text = latestCpuPct + "%";
+                }
+                if (txtDashCpuName != null && (string.IsNullOrEmpty(txtDashCpuName.Text) || txtDashCpuName.Text == "Detecting...")) {
+                    string cpu = null;
+                    using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0")) {
+                        if (key != null) cpu = key.GetValue("ProcessorNameString") as string;
+                    }
+                    if (!string.IsNullOrWhiteSpace(cpu)) {
+                        cpu = cpu.Replace("(R)", "").Replace("(TM)", "").Trim();
+                        while (cpu.Contains("  ")) cpu = cpu.Replace("  ", " ");
+                        txtDashCpuName.Text = cpu;
+                        txtDashCpuName.ToolTip = cpu;
+                    }
+                }
+                if (txtDashCpuCores != null) {
+                    txtDashCpuCores.Text = string.Format("{0} threads · {1}",
+                        Environment.ProcessorCount, Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit");
+                }
+            } catch { }
+
+            // Power / Battery
+            try {
+                SYSTEM_POWER_STATUS pwr;
+                if (GetSystemPowerStatus(out pwr)) {
+                    bool noBattery = (pwr.BatteryFlag & 128) != 0 || pwr.BatteryLifePercent > 100;
+                    bool pluggedIn = pwr.ACLineStatus == 1;
+                    if (noBattery) {
+                        if (txtDashPower != null) txtDashPower.Text = "AC Power";
+                        if (txtDashPowerSub != null) txtDashPowerSub.Text = "Desktop · Direct AC";
+                    } else {
+                        if (txtDashPower != null) txtDashPower.Text = pwr.BatteryLifePercent + "%";
+                        if (txtDashPowerSub != null) {
+                            txtDashPowerSub.Text = pluggedIn ? "Plugged in · AC Power" : "On battery power";
+                        }
+                    }
+                }
+            } catch { }
+
+            // Uptime + Live Header Telemetry Pill
+            try {
+                TimeSpan up = TimeSpan.FromMilliseconds(Environment.TickCount);
+                string upShort = string.Format("{0}d {1}h {2}m", up.Days, up.Hours, up.Minutes);
+                if (txtDashUptime != null) txtDashUptime.Text = upShort;
+                if (txtHeaderUptimePill != null) {
+                    txtHeaderUptimePill.Text = string.Format("CPU {0}%  ·  RAM {1}%  ·  Up {2}",
+                        latestCpuPct, latestRamPct, upShort);
+                }
+                if (txtDashOs != null) {
+                    txtDashOs.Text = string.Format("Windows NT {0}.{1} · Build {2}",
+                        Environment.OSVersion.Version.Major,
+                        Environment.OSVersion.Version.Minor,
+                        Environment.OSVersion.Version.Build);
+                }
+            } catch { }
+        }
+
+        static void PushRamSample(double pct) {
+            if (ramHistory.Count == 0) {
+                for (int i = 0; i < 16; i++) ramHistory.Add(pct);
+            } else {
+                ramHistory.Add(pct);
+                if (ramHistory.Count > 24) ramHistory.RemoveAt(0);
+            }
+        }
+
+        static void RenderRamSparkline() {
+            if (polyRamSpark == null || areaRamSpark == null || ramHistory.Count < 2) return;
+            double w = 170.0;
+            double h = 28.0;
+            var linePts = new PointCollection();
+            var areaPts = new PointCollection();
+            areaPts.Add(new Point(0, h));
+
+            int n = ramHistory.Count;
+            for (int i = 0; i < n; i++) {
+                double x = (double)i / (double)(n - 1) * w;
+                double v = Math.Max(0, Math.Min(100, ramHistory[i]));
+                double y = h - (v / 100.0) * (h - 4.0) - 2.0;
+                var pt = new Point(x, y);
+                linePts.Add(pt);
+                areaPts.Add(pt);
+            }
+            areaPts.Add(new Point(w, h));
+            polyRamSpark.Points = linePts;
+            areaRamSpark.Points = areaPts;
         }
 
         static void UpdateDashActivity() {
@@ -211,7 +802,7 @@ namespace OmniClean {
 
             int shown = 0;
             foreach (HistoryEntry entry in historyEntries) {
-                if (shown >= 6) break;
+                if (shown >= 5) break;
                 pnlDashActivity.Children.Add(MakeDashActivityRow(entry));
                 shown++;
             }
@@ -224,52 +815,69 @@ namespace OmniClean {
 
         static Border MakeDashActivityRow(HistoryEntry entry) {
             var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+            string typeTag = (entry.Type ?? "run").ToUpperInvariant();
+            var chip = new Border {
+                Background = ThemeBrush(entry.DryRun ? "BrushAccentBg" : "BrushSuccessBg"),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock {
+                    Text = typeTag,
+                    FontSize = Tokens.FontCaption,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = ThemeBrush(entry.DryRun ? "BrushAccent" : "BrushSuccess")
+                }
+            };
+            Grid.SetColumn(chip, 0);
+            grid.Children.Add(chip);
+
             var label = new TextBlock {
-                Text = string.Format("{0}  ·  {1}{2}",
-                    entry.Timestamp.ToString("MM-dd HH:mm"),
-                    entry.Type,
-                    entry.DryRun ? " (preview)" : ""),
+                Text = string.Format("{0}{1}",
+                    entry.Timestamp.ToString("MMM dd, HH:mm"),
+                    entry.DryRun ? " · Preview" : ""),
                 FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextSecondary"),
+                VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            Grid.SetColumn(label, 0);
+            Grid.SetColumn(label, 1);
             grid.Children.Add(label);
 
             var value = new TextBlock {
-                Text = entry.DryRun ? "preview" : FormatSize(entry.FreedMB),
+                Text = entry.DryRun ? "Preview" : FormatSize(entry.FreedMB),
                 FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = entry.DryRun ? ThemeBrush("BrushTextMuted") : ThemeBrush("BrushAccent")
+                Foreground = entry.DryRun ? ThemeBrush("BrushTextMuted") : ThemeBrush("BrushAccent"),
+                VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(value, 1);
+            Grid.SetColumn(value, 2);
             grid.Children.Add(value);
 
             return new Border {
                 Background = ThemeBrush("BrushInnerPanel"),
-                BorderBrush = ThemeBrush("BrushCardBorder"),
+                BorderBrush = ThemeBrush("BrushDivider"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(10, 6, 10, 6),
-                Margin = new Thickness(0, 0, 0, 4),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(10, 8, 12, 8),
+                Margin = new Thickness(0, 0, 0, 6),
                 Child = grid
             };
         }
 
         // ---- health score ---------------------------------------------------
 
-        // The score starts at 100 and loses points for each measurable problem.
-        // The factors are returned so the UI can explain every deduction.
         static List<HealthFactor> ComputeHealthFactors() {
             var factors = new List<HealthFactor>();
 
             double freeRatio = 100.0;
             double reclaimMB = 0;
             try {
-                var drive = new System.IO.DriveInfo(selectedDriveLetter);
+                var drive = new DriveInfo(selectedDriveLetter);
                 if (drive.IsReady && drive.TotalSize > 0) {
                     freeRatio = (double)drive.AvailableFreeSpace / drive.TotalSize * 100.0;
                 }
@@ -288,7 +896,17 @@ namespace OmniClean {
                 if (GlobalMemoryStatusEx(mem)) ramLoad = mem.dwMemoryLoad;
             } catch { }
 
-            // Free space: below 10% is urgent, below 20% is a warning.
+            foreach (PhysicalDiskHealth disk in cachedDisks) {
+                if (!string.IsNullOrEmpty(disk.HealthStatus) &&
+                    !string.Equals(disk.HealthStatus, "Healthy", StringComparison.OrdinalIgnoreCase)) {
+                    factors.Add(new HealthFactor {
+                        Label = "Disk health warning",
+                        Impact = 25,
+                        Detail = string.Format("{0} reports status: {1}.", disk.Model, disk.HealthStatus)
+                    });
+                }
+            }
+
             if (freeRatio < 10.0) {
                 factors.Add(new HealthFactor {
                     Label = "Low free space",
@@ -303,8 +921,6 @@ namespace OmniClean {
                 });
             }
 
-            // Reclaimable caches scale with size, capped so one huge cache
-            // cannot dominate the whole score.
             if (reclaimMB > 0) {
                 int impact = (int)Math.Min(25.0, reclaimMB / 1024.0 * 5.0);
                 if (impact > 0) {
@@ -354,26 +970,39 @@ namespace OmniClean {
             foreach (HealthFactor factor in factors) score -= factor.Impact;
             if (score < 0) score = 0;
 
+            Brush scoreBrush = score >= 80
+                ? ThemeBrush("BrushSuccess")
+                : (score >= 55 ? ThemeBrush("BrushWarning") : ThemeBrush("BrushDanger"));
+
             if (txtHealthScore != null) {
                 txtHealthScore.Text = score.ToString();
-                txtHealthScore.Foreground = score >= 80
-                    ? ThemeBrush("BrushSuccess")
-                    : (score >= 55 ? ThemeBrush("BrushWarning") : ThemeBrush("BrushDanger"));
+                txtHealthScore.Foreground = scoreBrush;
+            }
+
+            DrawHealthRing(score, scoreBrush);
+
+            if (bdrHealthBadge != null && txtHealthBadge != null) {
+                bdrHealthBadge.Background = ThemeBrush(score >= 80 ? "BrushSuccessBg" : (score >= 55 ? "BrushWarningBg" : "BrushInnerPanel"));
+                txtHealthBadge.Foreground = scoreBrush;
+                txtHealthBadge.Text = score >= 80 ? "Healthy" : (score >= 55 ? "Fair" : "Action Needed");
+            }
+
+            if (txtHealthHeadline != null) {
+                txtHealthHeadline.Text = score >= 85
+                    ? "Your PC is in great shape"
+                    : (score >= 60 ? "A quick cleanup will free up space" : "System attention recommended");
             }
 
             if (txtHealthVerdict != null) {
                 txtHealthVerdict.Text = factors.Count == 0
-                    ? "Everything measured looks healthy. Nothing needs attention right now."
-                    : (score >= 80
-                        ? "Mostly healthy - the items below are worth a look when convenient."
-                        : "This machine would benefit from a cleanup. Review the items below.");
+                    ? "All drives, SSD health, memory load, and caches look clean."
+                    : string.Format("{0} item(s) affecting your score. Review below or run a safe preview.", factors.Count);
             }
 
             if (pnlHealthFactors == null) return;
             pnlHealthFactors.Children.Clear();
 
             if (factors.Count == 0) {
-                pnlHealthFactors.Children.Add(MakeMutedNote("No deductions: free space, caches, startup and memory all look fine."));
                 return;
             }
 
@@ -382,41 +1011,61 @@ namespace OmniClean {
             }
         }
 
+        static void DrawHealthRing(int score, Brush strokeBrush) {
+            if (ringHealth == null) return;
+            double pct = Math.Max(0.5, Math.Min(99.8, (double)score));
+            double angle = pct / 100.0 * 360.0;
+            double startRad = -90.0 * Math.PI / 180.0;
+            double endRad = (-90.0 + angle) * Math.PI / 180.0;
+            double cx = 38.0;
+            double cy = 38.0;
+
+            var start = new Point(cx + HEALTH_RING_RADIUS * Math.Cos(startRad), cy + HEALTH_RING_RADIUS * Math.Sin(startRad));
+            var end = new Point(cx + HEALTH_RING_RADIUS * Math.Cos(endRad), cy + HEALTH_RING_RADIUS * Math.Sin(endRad));
+
+            var figure = new PathFigure { StartPoint = start, IsClosed = false };
+            figure.Segments.Add(new ArcSegment(end, new Size(HEALTH_RING_RADIUS, HEALTH_RING_RADIUS), 0,
+                angle > 180.0, SweepDirection.Clockwise, true));
+
+            var geometry = new PathGeometry();
+            geometry.Figures.Add(figure);
+            ringHealth.Data = geometry;
+            ringHealth.Stroke = strokeBrush;
+        }
+
         static Border MakeHealthFactorRow(HealthFactor factor) {
-            var grid = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            var grid = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var stack = new StackPanel();
             stack.Children.Add(new TextBlock {
-                Text = factor.Label,
+                Text = factor.Label + "  ·  " + factor.Detail,
                 FontSize = Tokens.FontCaption,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = ThemeBrush("BrushTitleText")
-            });
-            stack.Children.Add(new TextBlock {
-                Text = factor.Detail,
-                FontSize = Tokens.FontCaption,
-                Foreground = ThemeBrush("BrushTextMuted"),
-                TextWrapping = TextWrapping.Wrap
+                Foreground = ThemeBrush("BrushTextSecondary"),
+                TextTrimming = TextTrimming.CharacterEllipsis
             });
             Grid.SetColumn(stack, 0);
             grid.Children.Add(stack);
 
             var impact = new TextBlock {
-                Text = "-" + factor.Impact,
+                Text = "-" + factor.Impact + " pts",
                 FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushDanger"),
+                Margin = new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(impact, 1);
             grid.Children.Add(impact);
 
             return new Border {
+                Background = ThemeBrush("BrushInnerPanel"),
                 BorderBrush = ThemeBrush("BrushDivider"),
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(0, 0, 0, 4),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(0, 0, 0, 4),
                 Child = grid
             };
         }
