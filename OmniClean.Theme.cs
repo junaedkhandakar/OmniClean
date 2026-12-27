@@ -33,7 +33,7 @@ namespace OmniClean {
         public const double FontMetric   = 20;   // card metric values
         public const double FontTitle    = 22;   // page titles
         public const double FontDisplay  = 30;   // hero numbers
-        public const double FontHero     = 40;   // the single largest number on a page
+        public const double FontHero     = 48;   // oversized sculptural hero metric
 
         public const double SpaceTight   = 4;
         public const double SpaceSmall   = 8;
@@ -52,7 +52,7 @@ namespace OmniClean {
 
     class AppSettings {
         public string Theme = "dark";              // dark | light | system
-        public string Accent = "sky";              // sky | mint | violet | amber | rose
+        public string Accent = "ink";              // ink | sky | mint | violet | amber | rose
         public bool DefaultDryRun = true;
         public int HistoryRetentionDays = 90;
         public bool RestorePointBeforeClean = false;
@@ -64,62 +64,64 @@ namespace OmniClean {
 
         // ---- palette --------------------------------------------------------
         // key -> dark hex, light hex
+        // Dark theme: True Black glassmorphism (#000000 / #0A0A0A / #121212) + True White ink.
+        // Light theme: True White glassmorphism (#F5F5F6 / #FBFBFB / #FFFFFF) + True Black ink.
         static readonly string[][] PaletteKeys = new string[][] {
-            new string[] { "BrushWindowBg",        "#1C1C1C", "#F3F3F3" },
-            new string[] { "BrushTitleBar",        "#1C1C1C", "#F3F3F3" },
-            new string[] { "BrushSidebar",         "#1C1C1C", "#F3F3F3" },
-            new string[] { "BrushWorkspace",       "#232323", "#F9F9F9" },
-            new string[] { "BrushCard",            "#2B2B2B", "#FFFFFF" },
-            new string[] { "BrushInnerPanel",      "#212121", "#F2F2F2" },
-            new string[] { "BrushHealthCard",      "#2B2B2B", "#FFFFFF" },
-            new string[] { "BrushDock",            "#212121", "#F2F2F2" },
-            new string[] { "BrushCardBorder",      "#3A3A3A", "#E0E0E0" },
-            new string[] { "BrushDivider",         "#323232", "#EAEAEA" },
-            new string[] { "BrushTitleText",       "#F5F5F5", "#1A1A1A" },
-            new string[] { "BrushTextSecondary",   "#C8C8C8", "#4D4D4D" },
-            new string[] { "BrushTextMuted",       "#9E9E9E", "#636363" },
-            new string[] { "BrushProgressTrack",   "#191919", "#E4E4E4" },
-            new string[] { "BrushBannerUpdate",    "#2B2B2B", "#FFFFFF" },
-            new string[] { "BrushButtonBg",        "#333333", "#FFFFFF" },
-            new string[] { "BrushButtonHover",     "#3C3C3C", "#F2F2F2" },
-            new string[] { "BrushButtonPressed",   "#282828", "#E6E6E6" },
-            new string[] { "BrushButtonBorder",    "#828282", "#808080" },
-            new string[] { "BrushButtonBorderHover","#9A9A9A", "#666666" },
-            new string[] { "BrushNavHover",        "#2A2A2A", "#E9E9E9" },
-            new string[] { "BrushNavActive",       "#323232", "#E3E3E3" },
-            new string[] { "BrushCheckboxBg",      "#212121", "#FFFFFF" },
-            new string[] { "BrushCheckboxBorder",  "#8E8E8E", "#808080" },
-            new string[] { "BrushCheckboxHover",   "#2E2E2E", "#EFEFEF" },
-            new string[] { "BrushComboBg",         "#333333", "#FFFFFF" },
-            new string[] { "BrushComboBorder",     "#828282", "#808080" },
-            new string[] { "BrushComboDrop",       "#2B2B2B", "#FFFFFF" },
-            new string[] { "BrushComboItemHover",  "#383838", "#EFEFEF" },
-            new string[] { "BrushComboItemSelected","#404040", "#E2E2E2" },
-            new string[] { "BrushScrollThumb",     "#7E7E7E", "#808080" },
-            new string[] { "BrushCaptionHover",    "#303030", "#E5E5E5" },
+            new string[] { "BrushWindowBg",        "#000000", "#F3F3F5" },
+            new string[] { "BrushTitleBar",        "#000000", "#F3F3F5" },
+            new string[] { "BrushSidebar",         "#0A0A0A", "#FAFAFB" },
+            new string[] { "BrushWorkspace",       "#0A0A0A", "#FAFAFB" },
+            new string[] { "BrushCard",            "#121212", "#FFFFFF" },
+            new string[] { "BrushInnerPanel",      "#0C0C0C", "#F0F0F2" },
+            new string[] { "BrushHealthCard",      "#121212", "#FFFFFF" },
+            new string[] { "BrushDock",            "#0C0C0C", "#F0F0F2" },
+            new string[] { "BrushCardBorder",      "#262628", "#E2E2E6" },
+            new string[] { "BrushDivider",         "#1F1F22", "#E8E8EC" },
+            new string[] { "BrushTitleText",       "#FFFFFF", "#000000" },
+            new string[] { "BrushTextSecondary",   "#CCCCCC", "#3A3A3E" },
+            new string[] { "BrushTextMuted",       "#999999", "#5C5C62" },
+            new string[] { "BrushProgressTrack",   "#1C1C1E", "#E2E2E6" },
+            new string[] { "BrushBannerUpdate",    "#121212", "#FFFFFF" },
+            new string[] { "BrushButtonBg",        "#1A1A1C", "#FFFFFF" },
+            new string[] { "BrushButtonHover",     "#262629", "#F5F5F7" },
+            new string[] { "BrushButtonPressed",   "#101012", "#EAEAEF" },
+            new string[] { "BrushButtonBorder",    "#7A7A80", "#76767C" },
+            new string[] { "BrushButtonBorderHover","#A0A0A8", "#48484E" },
+            new string[] { "BrushNavHover",        "#1A1A1C", "#EFEFF2" },
+            new string[] { "BrushNavActive",       "#222225", "#FFFFFF" },
+            new string[] { "BrushCheckboxBg",      "#0C0C0C", "#FFFFFF" },
+            new string[] { "BrushCheckboxBorder",  "#808086", "#76767C" },
+            new string[] { "BrushCheckboxHover",   "#1C1C1F", "#F0F0F2" },
+            new string[] { "BrushComboBg",         "#1A1A1C", "#FFFFFF" },
+            new string[] { "BrushComboBorder",     "#7A7A80", "#76767C" },
+            new string[] { "BrushComboDrop",       "#121212", "#FFFFFF" },
+            new string[] { "BrushComboItemHover",  "#222225", "#F0F0F2" },
+            new string[] { "BrushComboItemSelected","#2C2C30", "#E4E4E8" },
+            new string[] { "BrushScrollThumb",     "#76767C", "#76767C" },
+            new string[] { "BrushCaptionHover",    "#1F1F22", "#E2E2E6" },
             new string[] { "BrushCloseHover",      "#C42B1C", "#C42B1C" },
-            new string[] { "BrushSuccess",         "#62BD79", "#17732F" },
-            new string[] { "BrushWarning",         "#E5C054", "#8A5E00" },
-            new string[] { "BrushDanger",          "#EC8E98", "#C42B1C" },
-            new string[] { "BrushDisabledFg",      "#8E8E8E", "#8C8C8C" },
-            // Subtle tinted fills that sit behind status chips.
-            new string[] { "BrushSuccessBg",       "#213026", "#E8F5EB" },
-            new string[] { "BrushWarningBg",       "#332C1D", "#FBF4E2" },
-            new string[] { "BrushAccentBg",        "#222E3A", "#E8F2FA" },
+            new string[] { "BrushSuccess",         "#4ADE80", "#157347" },
+            new string[] { "BrushWarning",         "#FACC15", "#825600" },
+            new string[] { "BrushDanger",          "#F87171", "#B91C1C" },
+            new string[] { "BrushDisabledFg",      "#7A7A80", "#84848A" },
+            // Soft tinted pills for status indicators.
+            new string[] { "BrushSuccessBg",       "#0D2618", "#DCFCE7" },
+            new string[] { "BrushWarningBg",       "#292008", "#FEF3C7" },
+            new string[] { "BrushAccentBg",        "#1E1E21", "#EFEFF2" },
             // Focus ring: 3:1 against every surface in its own theme.
-            new string[] { "BrushFocusRing",       "#5AB0EB", "#0067C0" },
-            new string[] { "BrushFocusRingInner",  "#1C1C1C", "#FFFFFF" }
+            new string[] { "BrushFocusRing",       "#FFFFFF", "#000000" },
+            new string[] { "BrushFocusRingInner",  "#000000", "#FFFFFF" }
         };
 
         // Accent name -> dark accent, dark hover, dark text-on-accent,
         // light accent, light hover, light text-on-accent.
-        // Restrained Win11 Fluent tones (no neon).
         static readonly string[][] Accents = new string[][] {
-            new string[] { "sky",    "#63B3ED", "#4FA4E3", "#091E2E", "#0067C0", "#0057A3", "#FFFFFF" },
-            new string[] { "mint",   "#62BD79", "#51AD68", "#0A2311", "#17732F", "#135F27", "#FFFFFF" },
-            new string[] { "violet", "#B794EC", "#A57FE3", "#1C0E33", "#6B3FA8", "#5B3591", "#FFFFFF" },
-            new string[] { "amber",  "#E5C054", "#D6B042", "#2B2103", "#8A5A00", "#764C00", "#FFFFFF" },
-            new string[] { "rose",   "#EC8E98", "#DF7A85", "#2E0B10", "#A8324A", "#8F2A3F", "#FFFFFF" }
+            new string[] { "ink",    "#FFFFFF", "#E0E0E0", "#000000", "#000000", "#222222", "#FFFFFF" },
+            new string[] { "sky",    "#63B3ED", "#4FA4E3", "#091E2E", "#0060B5", "#004F96", "#FFFFFF" },
+            new string[] { "mint",   "#62BD79", "#51AD68", "#0A2311", "#176B2C", "#125823", "#FFFFFF" },
+            new string[] { "violet", "#B794EC", "#A57FE3", "#1C0E33", "#62389E", "#522E87", "#FFFFFF" },
+            new string[] { "amber",  "#E5C054", "#D6B042", "#2B2103", "#825400", "#6E4700", "#FFFFFF" },
+            new string[] { "rose",   "#EC8E98", "#DF7A85", "#2E0B10", "#9E2B42", "#872337", "#FFFFFF" }
         };
 
         static int AccentIndex(string name) {
@@ -186,18 +188,37 @@ namespace OmniClean {
             entries["BrushProgressSky"] = accent[offset];
 
             foreach (KeyValuePair<string, string> pair in entries) {
-                mainWindow.Resources[pair.Key] = HexBrush(pair.Value);
+                byte alpha = GlassAlphaForKey(pair.Key, light);
+                mainWindow.Resources[pair.Key] = alpha < 255
+                    ? HexTintBrush(pair.Value, alpha)
+                    : HexBrush(pair.Value);
             }
 
-            // Keep surfaces crisp, neutral, and native Win11 (no neon glow slop).
+            // Keep surfaces crisp, neutral, and glassmorphic (no neon glow slop).
             mainWindow.Resources["BrushPrimaryGrad"] = HexBrush(accent[offset]);
-            mainWindow.Resources["BrushHeroBg"] = HexBrush(entries["BrushCard"]);
+            mainWindow.Resources["BrushHeroBg"] = HexTintBrush(entries["BrushCard"], light ? (byte)242 : (byte)236);
             mainWindow.Resources["BrushWorkspaceGlow"] = Brushes.Transparent;
             mainWindow.Resources["BrushSparkFill"] = Brushes.Transparent;
+
+            var btnTheme = mainWindow.FindName("btnSidebarTheme") as Button;
+            if (btnTheme != null) btnTheme.Content = light ? "Dark Mode" : "Light Mode";
 
             ApplyWindowChrome(light);
             ApplySettingsToUi();
             UpdateFooter();
+            if (mainTabControl != null) SwitchTab(mainTabControl.SelectedIndex);
+            RefreshDashboard();
+        }
+
+        // Subtle glassmorphic alpha over Windows 11 Acrylic backdrop:
+        // translucent enough to feel frosted & alive, opaque enough to keep
+        // True Black / True White typography razor-sharp.
+        static byte GlassAlphaForKey(string key, bool light) {
+            if (key == "BrushWindowBg" || key == "BrushTitleBar") return light ? (byte)216 : (byte)208;
+            if (key == "BrushSidebar" || key == "BrushWorkspace") return light ? (byte)230 : (byte)224;
+            if (key == "BrushCard" || key == "BrushHealthCard") return light ? (byte)242 : (byte)236;
+            if (key == "BrushInnerPanel" || key == "BrushDock") return light ? (byte)234 : (byte)228;
+            return 255;
         }
 
         static Color ParseColor(string hex, Color fallback) {
@@ -212,14 +233,17 @@ namespace OmniClean {
             return Color.FromRgb(r, g, b);
         }
 
-        // The title bar is drawn by DWM, so the dark/light flag has to be set
-        // on the window handle as well or the caption stays dark on a light
-        // theme.
+        // The title bar is drawn by DWM, so dark/light mode and Acrylic frosted
+        // glass backdrop are refreshed together whenever the theme switches.
         static void ApplyWindowChrome(bool light) {
             try {
+                mainWindow.Background = Brushes.Transparent;
                 IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(mainWindow).EnsureHandle();
                 int useDark = light ? 0 : 1;
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+                // 3 = DWMSBT_TRANSIENTWINDOW (Windows 11 Acrylic frosted glass)
+                int backdropType = 3;
+                DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdropType, sizeof(int));
             } catch { }
         }
 
@@ -349,7 +373,7 @@ namespace OmniClean {
 
         static readonly string[] ThemeNames = { "Dark", "Light", "System" };
         static readonly string[] ThemeIds = { "dark", "light", "system" };
-        static readonly string[] AccentNames = { "Sky", "Mint", "Violet", "Amber", "Rose" };
+        static readonly string[] AccentNames = { "Charcoal", "Sky", "Mint", "Violet", "Amber", "Rose" };
 
         static void InitSettingsUi() {
             cmbTheme = mainWindow.FindName("cmbTheme") as ComboBox;

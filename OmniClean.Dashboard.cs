@@ -71,6 +71,8 @@ namespace OmniClean {
         static TextBlock txtDashRam;
         static TextBlock txtDashRamDetail;
         static ProgressBar barDashRam;
+        static ProgressBar barDashStorage;
+        static TextBlock txtDashStoragePct;
         static Polyline polyRamSpark;
         static Polygon areaRamSpark;
         static TextBlock txtDashCpuLoad;
@@ -104,7 +106,7 @@ namespace OmniClean {
         static List<double> ramHistory = new List<double>();
         static DispatcherTimer liveVitalsTimer;
 
-        const double HEALTH_RING_RADIUS = 31.0;
+        const double HEALTH_RING_RADIUS = 28.0;
 
         static void InitDashboardUi() {
             txtHealthScore = mainWindow.FindName("txtHealthScore") as TextBlock;
@@ -121,6 +123,10 @@ namespace OmniClean {
             txtDashRam = mainWindow.FindName("txtDashRam") as TextBlock;
             txtDashRamDetail = mainWindow.FindName("txtDashRamDetail") as TextBlock;
             barDashRam = mainWindow.FindName("barDashRam") as ProgressBar;
+            barDashStorage = mainWindow.FindName("barDashStorage") as ProgressBar;
+            txtDashStoragePct = mainWindow.FindName("txtDashStoragePct") as TextBlock;
+            polyRamSpark = mainWindow.FindName("polyRamSpark") as Polyline;
+            areaRamSpark = mainWindow.FindName("areaRamSpark") as Polygon;
             txtDashCpuLoad = mainWindow.FindName("txtDashCpuLoad") as TextBlock;
             txtDashCpuName = mainWindow.FindName("txtDashCpuName") as TextBlock;
             txtDashCpuCores = mainWindow.FindName("txtDashCpuCores") as TextBlock;
@@ -158,10 +164,24 @@ namespace OmniClean {
                 btnQuickClean.Click += delegate(object s, RoutedEventArgs e) { StartQuickCleanPreview(); };
             }
 
+            WireDashQuickAction("btnQaCleaner", delegate { SwitchTab(TAB_CLEANER); });
+            WireDashQuickAction("btnQaLarge", delegate { SwitchTab(TAB_LARGE_FILES); });
+            WireDashQuickAction("btnQaDupes", delegate { SwitchTab(TAB_DUPLICATES); });
+            WireDashQuickAction("btnQaStartup", delegate { SwitchTab(TAB_STARTUP); });
+            WireDashQuickAction("btnQaDebloat", delegate { SwitchTab(TAB_DEBLOAT); });
+            WireDashQuickAction("btnQaFlushRam", delegate { OptimizeRam(); });
+
             SampleCpuPercent();
             StartLiveVitalsTimer();
             RefreshDashboard();
             RefreshSsdHealthAsync(false);
+        }
+
+        static void WireDashQuickAction(string name, Action action) {
+            var btn = mainWindow.FindName(name) as Button;
+            if (btn != null) {
+                btn.Click += delegate(object s, RoutedEventArgs e) { action(); };
+            }
         }
 
         static void StartLiveVitalsTimer() {
@@ -237,22 +257,54 @@ namespace OmniClean {
             if (pnlDashAllDrives == null) return;
             pnlDashAllDrives.Children.Clear();
 
-            int count = 0;
+            var fixedDrives = new List<DriveInfo>();
+            long aggTotal = 0;
+            long aggFree = 0;
             try {
                 foreach (DriveInfo drive in DriveInfo.GetDrives()) {
                     if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
                     if (drive.TotalSize <= 0) continue;
-                    pnlDashAllDrives.Children.Add(MakeDriveCard(drive));
-                    count++;
+                    fixedDrives.Add(drive);
+                    aggTotal += drive.TotalSize;
+                    aggFree += drive.AvailableFreeSpace;
                 }
             } catch { }
 
+            if (aggTotal > 0) {
+                double aggUsedPct = (double)(aggTotal - aggFree) / (double)aggTotal * 100.0;
+                if (barDashStorage != null) barDashStorage.Value = Math.Max(0, Math.Min(100, aggUsedPct));
+                if (txtDashStoragePct != null) txtDashStoragePct.Text = string.Format("{0:F0}%", aggUsedPct);
+            }
+
+            int count = fixedDrives.Count;
             if (txtDashDriveCount != null) {
                 txtDashDriveCount.Text = count == 1 ? "1 volume" : string.Format("{0} volumes", count);
             }
 
             if (count == 0) {
                 pnlDashAllDrives.Children.Add(MakeMutedNote("No local fixed drives detected."));
+                return;
+            }
+
+            // Side-by-side 2-column warm recessed volume tiles (OmniPC style).
+            for (int i = 0; i < count; i += 2) {
+                var row = new Grid();
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                if (i + 2 < count) row.Margin = new Thickness(0, 0, 0, 8);
+
+                Border leftCard = MakeDriveCard(fixedDrives[i]);
+                leftCard.Margin = new Thickness(0, 0, 5, 0);
+                Grid.SetColumn(leftCard, 0);
+                row.Children.Add(leftCard);
+
+                if (i + 1 < count) {
+                    Border rightCard = MakeDriveCard(fixedDrives[i + 1]);
+                    rightCard.Margin = new Thickness(5, 0, 0, 0);
+                    Grid.SetColumn(rightCard, 1);
+                    row.Children.Add(rightCard);
+                }
+                pnlDashAllDrives.Children.Add(row);
             }
         }
 
@@ -264,140 +316,95 @@ namespace OmniClean {
 
             string letter = drive.Name.TrimEnd('\\');
             string label = string.IsNullOrWhiteSpace(drive.VolumeLabel)
-                ? (letter.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? "Windows System" : "Local Disk")
+                ? (letter.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? "Local Disk" : "Volume")
                 : drive.VolumeLabel;
             string fs = string.IsNullOrWhiteSpace(drive.DriveFormat) ? "NTFS" : drive.DriveFormat;
 
-            string barBrushKey = usedPct >= 90.0 ? "BrushDanger" : (usedPct >= 80.0 ? "BrushWarning" : "BrushAccent");
-            string bgTintKey = usedPct >= 90.0 ? "BrushInnerPanel" : (usedPct >= 80.0 ? "BrushWarningBg" : "BrushAccentBg");
+            string barBrushKey = usedPct >= 90.0 ? "BrushDanger" : (usedPct >= 82.0 ? "BrushWarning" : "BrushAccent");
 
-            var outer = new Grid();
-            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var stack = new StackPanel();
 
-            var letterBadge = new Border {
-                Width = 40,
-                Height = 40,
-                CornerRadius = new CornerRadius(9),
-                Background = ThemeBrush(bgTintKey),
-                Margin = new Thickness(0, 0, 12, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock {
-                    Text = letter,
-                    FontSize = Tokens.FontStrong,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = ThemeBrush(barBrushKey),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-            Grid.SetColumn(letterBadge, 0);
-            outer.Children.Add(letterBadge);
-
-            var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-
-            var topRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            var topRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            titleStack.Children.Add(new TextBlock {
-                Text = label,
-                FontSize = Tokens.FontBody,
+            var nameTxt = new TextBlock {
+                Text = letter + "\\ " + label,
+                FontSize = Tokens.FontCaption,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeBrush("BrushTitleText"),
                 TextTrimming = TextTrimming.CharacterEllipsis
-            });
-            titleStack.Children.Add(new Border {
-                Background = ThemeBrush("BrushCard"),
-                BorderBrush = ThemeBrush("BrushDivider"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(5, 1, 5, 1),
-                Margin = new Thickness(8, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock {
-                    Text = fs,
-                    FontSize = Tokens.FontCaption,
-                    Foreground = ThemeBrush("BrushTextMuted")
-                }
-            });
-            Grid.SetColumn(titleStack, 0);
-            topRow.Children.Add(titleStack);
-
-            var pctText = new TextBlock {
-                Text = string.Format("{0:F0}% used", usedPct),
-                FontSize = Tokens.FontCaption,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = ThemeBrush(barBrushKey),
-                VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(pctText, 1);
-            topRow.Children.Add(pctText);
-            right.Children.Add(topRow);
+            Grid.SetColumn(nameTxt, 0);
+            topRow.Children.Add(nameTxt);
+
+            var fsTxt = new TextBlock {
+                Text = fs,
+                FontSize = Tokens.FontCaption,
+                Foreground = ThemeBrush("BrushTextMuted"),
+                Margin = new Thickness(6, 0, 0, 0)
+            };
+            Grid.SetColumn(fsTxt, 1);
+            topRow.Children.Add(fsTxt);
+            stack.Children.Add(topRow);
 
             var bar = new ProgressBar {
-                Height = 6,
+                Height = 5,
                 Minimum = 0,
                 Maximum = 100,
                 Value = Math.Max(1.0, Math.Min(100.0, usedPct)),
-                Foreground = usedPct < 80.0 ? ThemeBrush("BrushPrimaryGrad") : ThemeBrush(barBrushKey),
+                Foreground = ThemeBrush(barBrushKey),
                 Background = ThemeBrush("BrushProgressTrack"),
                 BorderThickness = new Thickness(0),
-                Margin = new Thickness(0, 0, 0, 5)
+                Margin = new Thickness(0, 0, 0, 7)
             };
-            right.Children.Add(bar);
+            stack.Children.Add(bar);
 
             var metaRow = new Grid();
             metaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             metaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var freeTxt = new TextBlock {
-                Text = string.Format("{0:F1} GB free", freeGB),
-                FontSize = Tokens.FontCaption,
-                FontWeight = FontWeights.Medium,
-                Foreground = ThemeBrush("BrushSuccess")
-            };
-            Grid.SetColumn(freeTxt, 0);
-            metaRow.Children.Add(freeTxt);
-
-            var actionHint = new TextBlock {
-                Text = string.Format("{0:F1} / {1:F1} GB", usedGB, totalGB),
+            var usedTxt = new TextBlock {
+                Text = string.Format("{0:F1} GB used", usedGB),
                 FontSize = Tokens.FontCaption,
                 Foreground = ThemeBrush("BrushTextMuted")
             };
-            Grid.SetColumn(actionHint, 1);
-            metaRow.Children.Add(actionHint);
-            right.Children.Add(metaRow);
+            Grid.SetColumn(usedTxt, 0);
+            metaRow.Children.Add(usedTxt);
 
-            Grid.SetColumn(right, 1);
-            outer.Children.Add(right);
+            var freeTxt = new TextBlock {
+                Text = string.Format("{0:F1} GB free", freeGB),
+                FontSize = Tokens.FontCaption,
+                Foreground = ThemeBrush("BrushTextSecondary")
+            };
+            Grid.SetColumn(freeTxt, 1);
+            metaRow.Children.Add(freeTxt);
+            stack.Children.Add(metaRow);
 
             var card = new Border {
                 Background = ThemeBrush("BrushInnerPanel"),
-                BorderBrush = ThemeBrush("BrushDivider"),
+                BorderBrush = ThemeBrush("BrushCardBorder"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(12, 10, 14, 10),
-                Margin = new Thickness(0, 0, 0, 8),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 10, 12, 10),
                 Cursor = Cursors.Hand,
                 ToolTip = string.Format("Click to inspect drive {0} in Storage Cleaner", letter),
-                Child = outer
+                Child = stack
             };
 
             string driveRoot = drive.Name;
-            string defaultMeta = string.Format("{0:F1} / {1:F1} GB", usedGB, totalGB);
+            string defaultFree = string.Format("{0:F1} GB free", freeGB);
             card.MouseEnter += delegate(object s, MouseEventArgs e) {
                 card.BorderBrush = ThemeBrush("BrushAccent");
-                card.Background = ThemeBrush("BrushNavHover");
-                actionHint.Text = "Open in Cleaner";
-                actionHint.Foreground = ThemeBrush("BrushAccent");
+                card.Background = ThemeBrush("BrushButtonHover");
+                freeTxt.Text = "Clean drive";
+                freeTxt.Foreground = ThemeBrush("BrushTitleText");
             };
             card.MouseLeave += delegate(object s, MouseEventArgs e) {
-                card.BorderBrush = ThemeBrush("BrushDivider");
+                card.BorderBrush = ThemeBrush("BrushCardBorder");
                 card.Background = ThemeBrush("BrushInnerPanel");
-                actionHint.Text = defaultMeta;
-                actionHint.Foreground = ThemeBrush("BrushTextMuted");
+                freeTxt.Text = defaultFree;
+                freeTxt.Foreground = ThemeBrush("BrushTextSecondary");
             };
             card.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) {
                 selectedDriveLetter = driveRoot.Substring(0, 1);
@@ -709,7 +716,7 @@ namespace OmniClean {
                 if (txtDashCpuLoad != null) {
                     txtDashCpuLoad.Text = latestCpuPct + "%";
                 }
-                if (txtDashCpuName != null && (string.IsNullOrEmpty(txtDashCpuName.Text) || txtDashCpuName.Text == "Detecting...")) {
+                if (txtDashCpuName != null && (string.IsNullOrEmpty(txtDashCpuName.Text) || txtDashCpuName.Text.StartsWith("Detecting", StringComparison.OrdinalIgnoreCase))) {
                     string cpu = null;
                     using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0")) {
                         if (key != null) cpu = key.GetValue("ProcessorNameString") as string;
@@ -722,8 +729,7 @@ namespace OmniClean {
                     }
                 }
                 if (txtDashCpuCores != null) {
-                    txtDashCpuCores.Text = string.Format("{0} threads · {1}",
-                        Environment.ProcessorCount, Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit");
+                    txtDashCpuCores.Text = string.Format("{0} Threads", Environment.ProcessorCount);
                 }
             } catch { }
 
@@ -755,10 +761,9 @@ namespace OmniClean {
                         latestCpuPct, latestRamPct, upShort);
                 }
                 if (txtDashOs != null) {
-                    txtDashOs.Text = string.Format("Windows NT {0}.{1} · Build {2}",
-                        Environment.OSVersion.Version.Major,
-                        Environment.OSVersion.Version.Minor,
-                        Environment.OSVersion.Version.Build);
+                    int build = Environment.OSVersion.Version.Build;
+                    string winName = build >= 22000 ? "Windows 11" : "Windows 10";
+                    txtDashOs.Text = string.Format("{0} ({1})", winName, build);
                 }
             } catch { }
         }
@@ -774,8 +779,8 @@ namespace OmniClean {
 
         static void RenderRamSparkline() {
             if (polyRamSpark == null || areaRamSpark == null || ramHistory.Count < 2) return;
-            double w = 170.0;
-            double h = 28.0;
+            double w = 225.0;
+            double h = 36.0;
             var linePts = new PointCollection();
             var areaPts = new PointCollection();
             areaPts.Add(new Point(0, h));
@@ -976,7 +981,7 @@ namespace OmniClean {
 
             if (txtHealthScore != null) {
                 txtHealthScore.Text = score.ToString();
-                txtHealthScore.Foreground = scoreBrush;
+                txtHealthScore.Foreground = ThemeBrush("BrushTitleText");
             }
 
             DrawHealthRing(score, scoreBrush);
@@ -988,9 +993,7 @@ namespace OmniClean {
             }
 
             if (txtHealthHeadline != null) {
-                txtHealthHeadline.Text = score >= 85
-                    ? "Your PC is in great shape"
-                    : (score >= 60 ? "A quick cleanup will free up space" : "System attention recommended");
+                txtHealthHeadline.Text = "Dashboard";
             }
 
             if (txtHealthVerdict != null) {
@@ -1017,8 +1020,8 @@ namespace OmniClean {
             double angle = pct / 100.0 * 360.0;
             double startRad = -90.0 * Math.PI / 180.0;
             double endRad = (-90.0 + angle) * Math.PI / 180.0;
-            double cx = 38.0;
-            double cy = 38.0;
+            double cx = 34.0;
+            double cy = 34.0;
 
             var start = new Point(cx + HEALTH_RING_RADIUS * Math.Cos(startRad), cy + HEALTH_RING_RADIUS * Math.Sin(startRad));
             var end = new Point(cx + HEALTH_RING_RADIUS * Math.Cos(endRad), cy + HEALTH_RING_RADIUS * Math.Sin(endRad));

@@ -61,7 +61,7 @@ namespace OmniClean {
             hubTimer.Tick += delegate(object s, EventArgs e) { UpdateHubElapsed(); };
 
             hubHideTimer = new DispatcherTimer();
-            hubHideTimer.Interval = TimeSpan.FromSeconds(5);
+            hubHideTimer.Interval = TimeSpan.FromMilliseconds(1200);
             hubHideTimer.Tick += delegate(object s, EventArgs e) {
                 hubHideTimer.Stop();
                 // Only fold the strip away if no new operation claimed it in

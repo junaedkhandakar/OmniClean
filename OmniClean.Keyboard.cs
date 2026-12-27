@@ -91,12 +91,13 @@ namespace OmniClean {
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 var bar = new Border();
                 bar.Width = 3;
-                bar.Height = 18;
+                bar.Height = 16;
                 bar.CornerRadius = new CornerRadius(1.5);
-                bar.Margin = new Thickness(0, 0, 10, 0);
+                bar.Margin = new Thickness(0, 0, 8, 0);
                 bar.VerticalAlignment = VerticalAlignment.Center;
                 bar.Visibility = Visibility.Collapsed;
                 bar.SetResourceReference(Border.BackgroundProperty, "BrushAccent");
@@ -111,8 +112,8 @@ namespace OmniClean {
                 // hover and active states recolour the icon exactly like the
                 // label, and a theme switch repaints both.
                 Path icon = Icons.Create(iconName, ThemeBrush("BrushTextSecondary"));
-                icon.Width = 16;
-                icon.Height = 16;
+                icon.Width = 15;
+                icon.Height = 15;
                 icon.Margin = new Thickness(0, 0, 10, 0);
                 icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") {
                     RelativeSource = new System.Windows.Data.RelativeSource(
@@ -128,6 +129,29 @@ namespace OmniClean {
                 Grid.SetColumn(content, 1);
                 grid.Children.Add(content);
 
+                // Subtle circular count badge on key tools (like the reference UI)
+                string badgeText = pageIndex == 1 ? "41" : (pageIndex == 5 ? "39" : "");
+                if (!string.IsNullOrEmpty(badgeText)) {
+                    var pill = new Border();
+                    pill.MinWidth = 22;
+                    pill.Height = 20;
+                    pill.CornerRadius = new CornerRadius(10);
+                    pill.Padding = new Thickness(6, 0, 6, 0);
+                    pill.VerticalAlignment = VerticalAlignment.Center;
+                    pill.SetResourceReference(Border.BackgroundProperty, "BrushInnerPanel");
+                    pill.SetResourceReference(Border.BorderBrushProperty, "BrushDivider");
+                    pill.BorderThickness = new Thickness(1);
+                    var pillTxt = new TextBlock();
+                    pillTxt.Text = badgeText;
+                    pillTxt.FontSize = Tokens.FontCaption;
+                    pillTxt.HorizontalAlignment = HorizontalAlignment.Center;
+                    pillTxt.VerticalAlignment = VerticalAlignment.Center;
+                    pillTxt.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextMuted");
+                    pill.Child = pillTxt;
+                    Grid.SetColumn(pill, 2);
+                    grid.Children.Add(pill);
+                }
+
                 button.Content = grid;
                 button.Click += delegate(object s, RoutedEventArgs e) { SwitchTab(pageIndex); };
                 host.Children.Add(button);
@@ -136,6 +160,15 @@ namespace OmniClean {
                 // state and the keyboard table share one set of references.
                 AssignNavField(row[2], button);
                 AssignNavField(row[3], bar);
+            }
+
+            var btnSidebarTheme = mainWindow.FindName("btnSidebarTheme") as Button;
+            if (btnSidebarTheme != null) {
+                btnSidebarTheme.Click += delegate(object s, RoutedEventArgs e) {
+                    appSettings.Theme = ResolveLightTheme() ? "dark" : "light";
+                    SaveSettings();
+                    ApplyTheme();
+                };
             }
         }
 
