@@ -10,6 +10,8 @@ const state = {
   tab: 'dashboard',
   vitals: null,
   cpuHistory: Array(24).fill(2),
+  ramHistory: Array(24).fill(40),
+  dashChartMode: 'both', // 'both' | 'cpu' | 'ram'
   selectedDrive: 'C:',
   groups: [],
   scanResults: new Map(),
@@ -221,6 +223,8 @@ async function pollVitals() {
     state.vitals = v;
     state.cpuHistory.push(Number(v.cpuPct) || 0);
     if (state.cpuHistory.length > 24) state.cpuHistory.shift();
+    state.ramHistory.push(Number(v.memory?.loadPct) || 0);
+    if (state.ramHistory.length > 24) state.ramHistory.shift();
 
     document.getElementById('sb-version').textContent = v.version || 'v3.1.0';
     document.getElementById('sb-hostname').textContent = v.hostname || 'WINDOWS-PC';
@@ -241,9 +245,17 @@ async function pollVitals() {
 
 function patchDashboardLive(v) {
   const cpuEl = document.getElementById('dash-cpu-val');
-  if (cpuEl) cpuEl.textContent = `${Number(v.cpuPct || 0).toFixed(1)}%`;
+  if (cpuEl) {
+    cpuEl.textContent = state.dashChartMode === 'ram'
+      ? `${v.memory?.loadPct || 0}%`
+      : `${Number(v.cpuPct || 0).toFixed(1)}%`;
+  }
   const sparkEl = document.getElementById('dash-cpu-spark');
-  if (sparkEl) sparkEl.innerHTML = buildSparklineSvg(state.cpuHistory);
+  if (sparkEl) sparkEl.innerHTML = buildDualSparklineSvg(state.cpuHistory, state.ramHistory, state.dashChartMode);
+  const legCpu = document.getElementById('dash-leg-cpu');
+  if (legCpu) legCpu.textContent = `${Number(v.cpuPct || 0).toFixed(1)}%`;
+  const legRam = document.getElementById('dash-leg-ram');
+  if (legRam) legRam.textContent = `${v.memory?.loadPct || 0}%`;
   const ramPct = v.memory?.loadPct || 0;
   const ramBar = document.getElementById('dash-ram-bar');
   if (ramBar) ramBar.style.width = `${ramPct}%`;
@@ -255,6 +267,8 @@ function patchDashboardLive(v) {
   if (upEl) upEl.textContent = fmtUptime(v.system?.uptimeSecs || 0);
   const scoreEl = document.getElementById('dash-score-num');
   if (scoreEl) scoreEl.textContent = v.healthScore ?? 100;
+  const ringEl = document.getElementById('dash-health-ring');
+  if (ringEl) ringEl.innerHTML = buildHealthRingSvg(v.healthScore ?? 100);
   const reclEl = document.getElementById('dash-reclaim-val');
   if (reclEl) reclEl.textContent = fmtMB(v.reclaimableMB || 0);
 }
@@ -435,20 +449,76 @@ function render(animate = false) {
   }
 }
 
-function buildSparklineSvg(points) {
-  const w = 260, h = 44;
-  const max = Math.max(20, ...points);
-  const coords = points.map((v, i) => {
-    const x = (i / Math.max(1, points.length - 1)) * (w - 8) + 4;
-    const y = h - 6 - ((v / max) * (h - 14));
-    return [x.toFixed(1), y.toFixed(1)];
-  });
-  const d = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0]},${c[1]}`).join(' ');
-  const last = coords[coords.length - 1];
-  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-    <path d="${d}" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="#38BDF8"/>
+function buildHealthRingSvg(score) {
+  const r = 22, c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, Number(score) || 0));
+  const offset = c * (1 - pct / 100);
+  const stroke = pct >= 80 ? '#34d399' : (pct >= 55 ? '#fbbf24' : '#fb7185');
+  return `<svg width="54" height="54" viewBox="0 0 54 54">
+    <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4.5"/>
+    <circle cx="27" cy="27" r="${r}" fill="none" stroke="${stroke}" stroke-width="4.5"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+      stroke-linecap="round" transform="rotate(-90 27 27)"/>
   </svg>`;
+}
+
+function buildDualSparklineSvg(cpuPts, ramPts, mode) {
+  const w = 260, h = 44;
+  const toPath = (pts, maxVal) => {
+    const coords = pts.map((v, i) => {
+      const x = (i / Math.max(1, pts.length - 1)) * (w - 8) + 4;
+      const y = h - 6 - ((Math.min(maxVal, v) / maxVal) * (h - 14));
+      return [x.toFixed(1), y.toFixed(1)];
+    });
+    return {
+      d: coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0]},${c[1]}`).join(' '),
+      last: coords[coords.length - 1],
+    };
+  };
+  const showCpu = mode === 'both' || mode === 'cpu';
+  const showRam = mode === 'both' || mode === 'ram';
+  const cpuMax = mode === 'both' ? 100 : Math.max(20, ...cpuPts);
+  const cpu = toPath(cpuPts, cpuMax);
+  const ram = toPath(ramPts, 100);
+
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    ${showRam ? `<path d="${ram.d}" fill="none" stroke="rgba(212,212,216,0.45)" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round"/>` : ''}
+    ${showCpu ? `<path d="${cpu.d}" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${cpu.last[0]}" cy="${cpu.last[1]}" r="2.8" fill="#38BDF8"/>` : `<circle cx="${ram.last[0]}" cy="${ram.last[1]}" r="2.8" fill="#d4d4d8"/>`}
+  </svg>`;
+}
+
+function buildStorageDonutSvg(usedPct, reclaimPct) {
+  const r = 42, c = 2 * Math.PI * r;
+  const u = Math.max(0, Math.min(100, usedPct));
+  const rec = Math.max(0, Math.min(u, reclaimPct));
+  const coreUsed = Math.max(0, u - rec);
+  const coreLen = (coreUsed / 100) * c;
+  const recLen = (rec / 100) * c;
+  return `<svg width="104" height="104" viewBox="0 0 104 104">
+    <circle cx="52" cy="52" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9"/>
+    <circle cx="52" cy="52" r="${r}" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="9"
+      stroke-dasharray="${coreLen.toFixed(1)} ${(c - coreLen).toFixed(1)}" transform="rotate(-90 52 52)"/>
+    ${recLen > 0.5 ? `<circle cx="52" cy="52" r="${r}" fill="none" stroke="#38BDF8" stroke-width="9"
+      stroke-dasharray="${recLen.toFixed(1)} ${(c - recLen).toFixed(1)}"
+      stroke-dashoffset="${(-coreLen).toFixed(1)}" transform="rotate(-90 52 52)"/>` : ''}
+  </svg>`;
+}
+
+function fmtRelativeTime(iso) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
+function factorTargetTab(label) {
+  const l = String(label || '').toLowerCase();
+  if (l.includes('startup')) return 'startup';
+  if (l.includes('cache') || l.includes('space')) return 'cleaner';
+  if (l.includes('memory')) return 'flush_ram';
+  return 'dashboard';
 }
 
 // =========================================================================
@@ -468,6 +538,10 @@ function renderDashboard() {
   const factors = v.healthFactors || [];
   const primaryDrive = (v.drives || [])[0];
   const storagePct = primaryDrive ? Math.round(primaryDrive.usedPct) : 0;
+  const freePct = primaryDrive ? Math.round(primaryDrive.freePct) : 0;
+  const reclaimDrivePct = primaryDrive && primaryDrive.totalBytes > 0
+    ? Math.min(storagePct, ((v.reclaimableMB || 0) * 1024 * 1024 / primaryDrive.totalBytes) * 100)
+    : 0;
   const cachePct = Math.min(100, Math.round(((v.reclaimableMB || 0) / 4096) * 100));
   const disk0 = (v.disks || [])[0];
   const pwr = v.power || {};
@@ -476,6 +550,7 @@ function renderDashboard() {
     ? 'Plugged in • Desktop Power'
     : (pwr.onAc ? (pwr.charging ? 'Plugged in • Charging' : 'Plugged in • Full') : 'On Battery');
   const osLabel = (v.system?.osBuild >= 22000 ? 'Windows 11' : 'Windows 10') + ` (${v.system?.osBuild || ''})`;
+  const recentRuns = (state.history || []).slice(0, 4);
 
   root.innerHTML = `
     <div class="page-head">
@@ -492,17 +567,25 @@ function renderDashboard() {
       <!-- Row 1: 3 Cards (4 + 4 + 4 = 12 cols) -->
       <div class="card span-4">
         <div class="card-label">Health Score</div>
-        <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0 6px;">
-          <span class="hero-num tabular" id="dash-score-num">${score}</span>
-          <span class="badge ${badgeCls}">${badgeTxt}</span>
+        <div class="health-hero-row">
+          <div id="dash-health-ring">${buildHealthRingSvg(score)}</div>
+          <div>
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span class="hero-num tabular" id="dash-score-num">${score}</span>
+              <span class="badge ${badgeCls}">${badgeTxt}</span>
+            </div>
+          </div>
         </div>
         <div class="muted" style="font-size:12px;">
           ${factors.length === 0
             ? 'Your PC looks healthy — no cleanup needed right now.'
             : (v.reclaimableMB > 200
               ? `You can safely free ${fmtMB(v.reclaimableMB)} of temporary files with Quick Clean.`
-              : `${factors.length} item(s) lowering your score — see details below.`)}
+              : `${factors.length} item(s) lowering your score — click a chip to fix.`)}
         </div>
+        ${factors.length > 0 ? `<div class="factor-chips">
+          ${factors.slice(0, 3).map((f) => `<button class="factor-chip" data-fix="${factorTargetTab(f.label)}" title="${esc(f.detail)}"><span>${esc(f.label)}</span><span style="color:var(--rose);" class="tabular">-${f.impact}</span></button>`).join('')}
+        </div>` : ''}
         <div class="card-foot">
           <button class="btn-link" id="dash-see-report">See Report →</button>
           <button class="btn-primary" id="dash-quick-clean">Quick Clean</button>
@@ -511,14 +594,22 @@ function renderDashboard() {
 
       <div class="card span-4">
         <div class="card-header" style="margin-bottom:4px;">
-          <span class="card-label">Processor Load</span>
-          <span class="badge badge-neutral tabular">${v.system?.logicalCores || 0} Threads</span>
+          <span class="card-label">CPU &amp; Memory Live</span>
+          <div class="filter-pills">
+            ${[['both', 'Both'], ['cpu', 'CPU'], ['ram', 'RAM']].map(([m, lbl]) =>
+              `<button class="pill-btn ${state.dashChartMode === m ? 'active' : ''}" data-cmode="${m}" style="padding:2px 8px;font-size:10.5px;">${lbl}</button>`
+            ).join('')}
+          </div>
         </div>
-        <div class="metric-num tabular" id="dash-cpu-val" style="margin-bottom:6px;">${Number(v.cpuPct || 0).toFixed(1)}%</div>
-        <div id="dash-cpu-spark">${buildSparklineSvg(state.cpuHistory)}</div>
+        <div class="metric-num tabular" id="dash-cpu-val" style="margin-bottom:2px;">${state.dashChartMode === 'ram' ? `${v.memory?.loadPct || 0}%` : `${Number(v.cpuPct || 0).toFixed(1)}%`}</div>
+        <div class="chart-legend tabular">
+          <span><span class="legend-dot" style="background:#38BDF8;"></span>CPU <strong id="dash-leg-cpu">${Number(v.cpuPct || 0).toFixed(1)}%</strong></span>
+          <span><span class="legend-dot" style="background:rgba(212,212,216,0.55);"></span>RAM <strong id="dash-leg-ram">${v.memory?.loadPct || 0}%</strong></span>
+        </div>
+        <div id="dash-cpu-spark">${buildDualSparklineSvg(state.cpuHistory, state.ramHistory, state.dashChartMode)}</div>
         <div class="card-foot" style="padding-top:8px;">
           <span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(v.system?.cpuModel || 'CPU')}</span>
-          <span class="tabular" style="font-size:11.5px;font-weight:500;">${v.system?.logicalCores || 0} cores</span>
+          <span class="tabular" style="font-size:11.5px;font-weight:500;">${v.system?.logicalCores || 0} Threads</span>
         </div>
       </div>
 
@@ -535,26 +626,41 @@ function renderDashboard() {
         </div>
       </div>
 
-      <!-- Row 2: Resource Utilization (7 cols) + Physical Storage & Telemetry (5 cols) -->
+      <!-- Row 2: Storage & Resource Breakdown (7 cols) + Physical Storage (5 cols) -->
       <div class="card span-7">
         <div class="card-header">
-          <span class="card-title">Resource Utilization</span>
+          <span class="card-title">Storage &amp; Resource Breakdown</span>
           <span class="muted tabular" id="dash-ram-hdr" style="font-size:11.5px;">RAM: ${fmtBytes(v.memory?.usedBytes)} / ${fmtBytes(v.memory?.totalBytes)}</span>
         </div>
-        <div class="util-row">
-          <span class="muted">Memory</span>
-          <div class="bar-track"><div class="bar-fill" id="dash-ram-bar" style="width:${v.memory?.loadPct || 0}%"></div></div>
-          <span class="util-pct tabular" id="dash-ram-pct">${v.memory?.loadPct || 0}%</span>
-        </div>
-        <div class="util-row">
-          <span class="muted">Storage</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${storagePct}%"></div></div>
-          <span class="util-pct tabular">${storagePct}%</span>
-        </div>
-        <div class="util-row">
-          <span class="muted">Caches</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${cachePct}%"></div></div>
-          <span class="util-pct tabular">${cachePct}%</span>
+        <div class="donut-layout">
+          <div class="donut-wrap">
+            ${buildStorageDonutSvg(storagePct, reclaimDrivePct)}
+            <div class="donut-center">
+              <div class="donut-pct tabular">${freePct}%</div>
+              <div class="donut-sub">Free</div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="util-row">
+              <span class="muted">Memory</span>
+              <div class="bar-track"><div class="bar-fill" id="dash-ram-bar" style="width:${v.memory?.loadPct || 0}%"></div></div>
+              <span class="util-pct tabular" id="dash-ram-pct">${v.memory?.loadPct || 0}%</span>
+            </div>
+            <div class="util-row">
+              <span class="muted">Storage</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${storagePct}%"></div></div>
+              <span class="util-pct tabular">${storagePct}%</span>
+            </div>
+            <div class="util-row">
+              <span class="muted">Caches</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${cachePct}%"></div></div>
+              <span class="util-pct tabular">${cachePct}%</span>
+            </div>
+            <div class="chart-legend tabular" style="margin-top:10px;margin-bottom:0;">
+              <span><span class="legend-dot" style="background:rgba(255,255,255,0.28);height:6px;width:6px;border-radius:99px;"></span>Used ${primaryDrive ? fmtBytes(primaryDrive.usedBytes) : '—'}</span>
+              <span><span class="legend-dot" style="background:#38BDF8;height:6px;width:6px;border-radius:99px;"></span>Reclaimable ${fmtMB(v.reclaimableMB || 0)}</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -639,18 +745,29 @@ function renderDashboard() {
         </div>
       </div>
 
-      ${factors.length > 0 ? `
+      <!-- Row 4: Recent Activity Feed (12 cols) -->
       <div class="card span-12">
-        <div class="card-header"><span class="card-title">Health Score Factors</span></div>
+        <div class="card-header">
+          <span class="card-title">Recent Activity</span>
+          <button class="btn-link muted" id="dash-view-history">View All →</button>
+        </div>
+        ${recentRuns.length === 0 ? `<div class="muted" style="font-size:12px;">No cleanup, debloat, or restore runs recorded yet. Try Quick Clean to run a safe preview.</div>` : `
         <div class="list-stack">
-          ${factors.map((f) => `
-            <div class="list-row">
-              <div><span class="list-row-title">${esc(f.label)}</span> <span class="muted">· ${esc(f.detail)}</span></div>
-              <span class="badge badge-rose tabular">-${f.impact} pts</span>
+          ${recentRuns.map((e) => `
+            <div class="activity-row">
+              <div class="activity-left">
+                <span class="badge badge-neutral">${esc(e.type.toUpperCase())}</span>
+                <span class="badge ${e.dryRun ? 'badge-neutral' : 'badge-emerald'}">${e.dryRun ? 'PREVIEW' : 'LIVE'}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.summary)}</span>
+              </div>
+              <div class="activity-right tabular">
+                ${e.freedMB > 0.05 ? `<span style="color:var(--accent);font-weight:500;">${fmtMB(e.freedMB)}</span>` : ''}
+                <span class="muted" style="font-size:11.5px;">${fmtRelativeTime(e.timestamp)}</span>
+              </div>
             </div>
           `).join('')}
-        </div>
-      </div>` : ''}
+        </div>`}
+      </div>
     </div>
   `;
 
@@ -662,7 +779,22 @@ function renderDashboard() {
     showToast('System telemetry refreshed', 'accent');
   };
   document.getElementById('dash-see-report').onclick = () => switchTab('history');
+  document.getElementById('dash-view-history').onclick = () => switchTab('history');
   document.getElementById('dash-manage-vol').onclick = () => switchTab('cleaner');
+  root.querySelectorAll('[data-cmode]').forEach((b) => {
+    b.onclick = () => { state.dashChartMode = b.dataset.cmode; renderDashboard(); };
+  });
+  root.querySelectorAll('[data-fix]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.dataset.fix === 'flush_ram') {
+        const res = await apiPost('/api/ram/flush');
+        showToast(`Trimmed ${res.trimmed} processes · ~${fmtMB(res.reclaimedMB)} freed`, 'emerald');
+        pollVitals();
+      } else {
+        switchTab(b.dataset.fix);
+      }
+    };
+  });
   document.getElementById('dash-quick-clean').onclick = () => {
     state.dryRun = true;
     switchTab('cleaner');
