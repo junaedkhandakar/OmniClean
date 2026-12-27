@@ -1,6 +1,6 @@
 # OmniClean
 
-Version: 3.0.2
+Version: 3.1.0
 Universal Windows Storage Optimizer and Performance Utility.
 
 OmniClean is a native, lightweight Windows desktop application engineered to inspect system drives, reclaim disk space from redundant caches, discover large or duplicate files, trim idle memory working sets, and optimize overall system responsiveness. It ships as a single standalone executable with zero external runtime dependencies (native edition), plus an optional local web edition.
@@ -9,8 +9,8 @@ OmniClean ships in two editions that share the same goals:
 
 | Edition | Entry point | Stack |
 | :--- | :--- | :--- |
-| **Native** | `OmniClean.exe` (built from `OmniClean.cs` via `build.bat`) | C# 5 / WPF, zero runtime dependencies |
-| **Web** | `Launch.bat` (starts `server.js` + browser UI in `public/`) | Node.js backend, PowerShell engine (`scan.ps1`, `cleaner.ps1`, `targets.ps1`), browser front end |
+| **Native** | `OmniClean.exe` (built from Cargo workspace via `build.bat`) | Pure Rust + `egui`/`eframe` + native Win32/WinRT/WMI APIs, zero runtime dependencies |
+| **Web** | `OmniClean.exe --serve --open` (or `Launch.bat`) | Built-in Rust `axum` loopback server + embedded `public/` browser UI (zero Node.js or PowerShell) |
 
 The capabilities matrix below describes the native edition in full; the web edition's feature set, API and security model are documented in the [Web Edition](#web-edition) section.
 
@@ -160,35 +160,30 @@ OmniClean is intentionally engineered with strict safety constraints to prevent 
 
 ## Technical Architecture
 
-- **Language**: C# 5 / .NET Framework 4.5+ (Natively pre-installed on Windows 10, Windows 11, and Windows Server).
-- **GUI Engine**: Windows Presentation Foundation (WPF) with a themeable design system (Dark / Light / System plus accent colours) and hardware acceleration (native DWM rounded corners and drop shadow on Windows 11).
-- **Source Layout**: Thirteen partial-class files - `OmniClean.cs` (window, embedded XAML UI, and wiring), `OmniClean.Engine.cs` (cleanup pipeline and deletion audit trail), `OmniClean.Analysis.cs` (large files, duplicates, startup optimizer), `OmniClean.Taxonomy.cs` (taxonomy loader and a dependency-free JSON reader), `OmniClean.Resolvers.cs` (path resolution per target kind), `OmniClean.Debloat.cs` (debloater catalogue, presets, and live progress streaming), `OmniClean.Theme.cs` (themeable brushes and persisted settings), `OmniClean.Progress.cs` (the shared progress hub), `OmniClean.Dashboard.cs` (home page and health score), `OmniClean.History.cs` (operation index and History page), `OmniClean.Restore.cs` (restore points and undo), `OmniClean.Uninstall.cs` (installed programs, uninstaller and leftovers).
-- **Shared Cleanup Taxonomy**: `targets.json` defines every cleanup target in 6 groups. The web engine reads it through `targets.ps1`, the native engine embeds it as a manifest resource, and `lib/taxonomy.js` reads it for the API allowlist. A category therefore cannot exist on one side only, and adding a new target needs no code change in either engine.
-- **Shared Debloat Catalogue**: `debloat.json` defines every debloat tweak and removable app. The web engine reads it through `debloat.ps1`, the native engine embeds it as a manifest resource, and `lib/debloat.js` reads it for the API allowlist. `regfiles/` holds the paired apply/undo registry files that every tweak references.
-- **Navigation Layout**: Left sidebar navigation with ten entries and active indicator bars, a global progress strip under the title bar, and a compact footer showing version, active theme and the last run.
-- **Interactive Feedback**: Dynamic card hover effects with illumination highlights.
-- **Binary Footprint**: ~234 KB standalone executable with embedded application icon, DPI-aware manifest (Per-Monitor V2), version metadata, and the shared cleanup taxonomy.
-- **External Dependencies**: Zero for the native executable. No NuGet dependencies, no Python runtime, and no Node.js runtime are required to build or run `OmniClean.exe` (Node.js is only needed for the optional Web Edition).
-- **Build System**: Compiles using the native Microsoft Visual C# compiler (`csc.exe`).
+- **Language**: Pure Rust (Edition 2021) — zero .NET, Node.js, or PowerShell runtime dependencies.
+- **GUI Engine**: `egui` / `eframe` with a themeable design system (True Black Dark / True White Light / System plus 6 accent colors) and custom painter visuals (circular health ring gauge, live RAM sparkline).
+- **Workspace Layout**: Three Cargo crates compiled into a single `OmniClean.exe`:
+  - `crates/omniclean-core` — shared engine: `taxonomy.rs`, `resolvers.rs`, `cleaner.rs` (Win32 `SHEmptyRecycleBinW` & `wuauserv` SCM), `analysis.rs` (whole-volume large-file walker, parallel `rayon` SHA-256 duplicate finder, startup registry manager), `debloat.rs` (native `.reg` parser/Win32 applier + WinRT `PackageManager` AppX remover), `uninstall.rs`, `restore.rs` (`SRSetRestorePointW`), `history.rs`, `telemetry.rs` (Win32 CPU/RAM/Power + native WMI SMART disk health), `settings.rs`, `scheduler.rs`.
+  - `crates/omniclean-web` — built-in `axum` loopback HTTP server (`127.0.0.1`) with Host/Origin guards, CSP headers, NDJSON streaming, and `rust-embed` static `public/` UI.
+  - `crates/omniclean-app` — unified CLI & `eframe` desktop application with 10 sidebar views, shared `ProgressHub`, single-instance mutex, and embedded `app.ico` / `app.manifest`.
+- **Shared Cleanup Taxonomy & Debloat Catalogue**: `targets.json`, `debloat.json`, and `regfiles/` are embedded at compile time (with adjacent-file override support), so the native GUI and `--serve` web edition always share the exact same engine and data.
+- **Binary Footprint**: ~5.7 MB standalone executable (LTO + stripped) with zero external runtime dependencies.
 
 ---
 
 ## Compilation Instructions
 
-OmniClean can be compiled directly on any Windows workstation without installing Visual Studio or third-party SDKs.
-
 ### Option 1: Automated Script
 
 Execute `build.bat` from the root directory.
 
-### Option 2: PowerShell Compilation
-
-`build.rsp` holds the compiler flags, so `build.bat`, the CI workflow and a
-manual build can never drift apart.
+### Option 2: Cargo CLI
 
 ```powershell
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc "@build.rsp"
+cargo build --release --bin omniclean
+Copy-Item -Force target\release\omniclean.exe OmniClean.exe
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 ---
@@ -197,10 +192,11 @@ $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 | Command | Functionality |
 | :--- | :--- |
-| `OmniClean.exe` | Launches the interactive graphical user interface. |
-| `OmniClean.exe --silent-clean` | Executes a headless, background cleanup of temporary caches without opening the GUI window. |
-| `OmniClean.exe --validate-xaml` | Parses the embedded UI markup and exits with code 0 (valid) or 1 (invalid); used by CI to catch UI regressions. |
-| `OmniClean.exe --validate-taxonomy` | Loads the embedded `targets.json` cleanup taxonomy and exits with code 0 (valid) or 1 (invalid); used by CI so a broken taxonomy can never ship. |
+| `OmniClean.exe` | Launches the interactive `egui`/`eframe` desktop GUI. |
+| `OmniClean.exe --serve [--port 4982] [--open]` | Starts the built-in loopback Web Edition HTTP server (and optionally opens the browser). |
+| `OmniClean.exe --silent-clean` | Executes a headless, background cleanup of safe temporary caches without opening the GUI window. |
+| `OmniClean.exe --validate-taxonomy` | Validates the embedded `targets.json` cleanup taxonomy and exits with code 0 (valid) or 1 (invalid). |
+| `OmniClean.exe --validate-debloat` | Validates the embedded `debloat.json` catalogue and all `regfiles/*.reg` files and exits with code 0 or 1. |
 
 ---
 

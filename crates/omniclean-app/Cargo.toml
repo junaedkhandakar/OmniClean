@@ -1,0 +1,25 @@
+[package]
+name = "omniclean-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "omniclean"
+path = "src/main.rs"
+
+[dependencies]
+omniclean-core = { path = "../omniclean-core" }
+omniclean-web = { path = "../omniclean-web" }
+tao.workspace = true
+wry.workspace = true
+window-vibrancy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+windows.workspace = true
+
+[build-dependencies]
+winres = "0.1"

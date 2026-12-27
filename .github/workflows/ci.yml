@@ -5,64 +5,34 @@ on:
   pull_request:
 
 jobs:
-  web-tests:
-    name: Web Edition Tests
+  rust-check-and-test:
+    name: Rust Build, Clippy & Tests
     runs-on: windows-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 20
+          components: clippy, rustfmt
 
-      - name: Install dev dependencies
-        run: npm ci
+      - name: Clippy Lint Check
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Lint
-        run: npm run lint
+      - name: Run Workspace Tests
+        run: cargo test --workspace
 
-      - name: Run smoke tests
-        run: npm test
-
-  build-native:
-    name: Native Edition Compile Check
-    runs-on: windows-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Compile OmniClean.exe
+      - name: Build Release Executable
         shell: pwsh
         run: |
-          # build.rsp is the single source of truth for the compiler flags,
-          # shared with build.bat.
-          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc "@build.rsp"
-
-          if (!(Test-Path "OmniClean.exe")) {
-            throw "Build failed: OmniClean.exe was not created."
-          }
-
+          cargo build --release --bin omniclean
+          Copy-Item -Force target\release\omniclean.exe OmniClean.exe
           Get-Item OmniClean.exe | Select-Object Name, Length, LastWriteTime
 
-
-      - name: Validate embedded XAML
+      - name: Validate Embedded Taxonomy
         shell: pwsh
         run: |
-          $proc = Start-Process ".\OmniClean.exe" -ArgumentList "--validate-xaml" -Wait -PassThru
-          if ($proc.ExitCode -ne 0) {
-            Get-Content xaml-validation.log -ErrorAction SilentlyContinue
-            throw "Embedded XAML validation failed."
-          }
-          Get-Content xaml-validation.log
-
-      - name: Validate embedded cleanup taxonomy
-        shell: pwsh
-        run: |
-          # targets.json is embedded into the executable and is the single
-          # source of truth for both editions. A broken file must never ship.
           $proc = Start-Process ".\OmniClean.exe" -ArgumentList "--validate-taxonomy" -Wait -PassThru
           if ($proc.ExitCode -ne 0) {
             Get-Content taxonomy-validation.log -ErrorAction SilentlyContinue
@@ -70,22 +40,12 @@ jobs:
           }
           Get-Content taxonomy-validation.log
 
-      - name: Validate embedded debloat catalogue
+      - name: Validate Embedded Debloat Catalogue
         shell: pwsh
         run: |
-          # debloat.json is embedded the same way, and the debloater also
-          # needs debloat.ps1 and regfiles\ next to the executable. Both must
-          # be present before a release is cut.
           $proc = Start-Process ".\OmniClean.exe" -ArgumentList "--validate-debloat" -Wait -PassThru
           if ($proc.ExitCode -ne 0) {
             Get-Content debloat-validation.log -ErrorAction SilentlyContinue
             throw "Embedded debloat validation failed."
           }
           Get-Content debloat-validation.log
-
-          if (-not (Test-Path "debloat.ps1")) {
-            throw "debloat.ps1 must sit next to the executable."
-          }
-          if (-not (Test-Path "regfiles")) {
-            throw "regfiles\ must sit next to the executable."
-          }

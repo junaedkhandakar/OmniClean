@@ -110,7 +110,7 @@
                      {
                          "id":  "enable_desktop_spotlight",
                          "featureId":  "EnableDesktopSpotlight",
-                         "label":  "E na bl eD es kt op Sp ot li gh t",
+                         "label":  "Enable Desktop Spotlight",
                          "category":  "appearance",
                          "regFile":  "Enable_Desktop_Spotlight.reg",
                          "undoRegFile":  "",
@@ -121,7 +121,7 @@
                      {
                          "id":  "disable_desktop_spotlight",
                          "featureId":  "DisableDesktopSpotlight",
-                         "label":  "D is ab le De sk to pS po tl ig ht",
+                         "label":  "Disable Desktop Spotlight",
                          "category":  "appearance",
                          "regFile":  "Disable_Desktop_Spotlight.reg",
                          "undoRegFile":  "Enable_Desktop_Spotlight.reg",
@@ -132,7 +132,7 @@
                      {
                          "id":  "hide_desktop_spotlight_icon",
                          "featureId":  "HideDesktopSpotlightIcon",
-                         "label":  "H id eD es kt op Sp ot li gh tI co n",
+                         "label":  "Hide Desktop Spotlight Icon",
                          "category":  "appearance",
                          "regFile":  "Hide_Desktop_Spotlight_Icon.reg",
                          "undoRegFile":  "Show_Desktop_Spotlight_Icon.reg",
@@ -341,7 +341,7 @@
                      {
                          "id":  "show3_tabs_in_alt_tab",
                          "featureId":  "Show3TabsInAltTab",
-                         "label":  "S ho w3 Ta bs In Al tT ab",
+                         "label":  "Show 3 Tabs in Alt+Tab",
                          "category":  "multitasking",
                          "regFile":  "Show_3_Tabs_In_Alt_Tab.reg",
                          "undoRegFile":  "",
@@ -352,7 +352,7 @@
                      {
                          "id":  "show5_tabs_in_alt_tab",
                          "featureId":  "Show5TabsInAltTab",
-                         "label":  "S ho w5 Ta bs In Al tT ab",
+                         "label":  "Show 5 Tabs in Alt+Tab",
                          "category":  "multitasking",
                          "regFile":  "Show_5_Tabs_In_Alt_Tab.reg",
                          "undoRegFile":  "",
@@ -363,7 +363,7 @@
                      {
                          "id":  "show20_tabs_in_alt_tab",
                          "featureId":  "Show20TabsInAltTab",
-                         "label":  "S ho w20 Ta bs In Al tT ab",
+                         "label":  "Show 20 Tabs in Alt+Tab",
                          "category":  "multitasking",
                          "regFile":  "Show_20_Tabs_In_Alt_Tab.reg",
                          "undoRegFile":  "",

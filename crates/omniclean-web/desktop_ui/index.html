@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniClean</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Custom Frameless Title Bar -->
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-left" id="titlebar-drag">
+      <svg class="brand-mark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span class="titlebar-name">OmniClean</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="win-btn" id="btn-min" title="Minimize" aria-label="Minimize">
+        <svg width="11" height="11" viewBox="0 0 12 12"><line x1="1" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="win-btn" id="btn-max" title="Maximize" aria-label="Maximize">
+        <svg width="10" height="10" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="win-btn win-close" id="btn-close" title="Close" aria-label="Close">
+        <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Acrylic Shell -->
+  <div class="app-shell">
+    <!-- Left Sidebar (220px) -->
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <span class="brand-title">OmniClean</span>
+            <span class="version-pill" id="sb-version">v3.1.0</span>
+          </div>
+          <div class="brand-host" id="sb-hostname">WINDOWS-PC</div>
+        </div>
+      </div>
+
+      <nav class="nav-scroll" id="sidebar-nav">
+        <div class="nav-section">MONITOR</div>
+        <button class="nav-item active" data-tab="dashboard">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Dashboard</span>
+          <span class="nav-pill tabular" id="pill-health">100</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span>History</span>
+        </button>
+
+        <div class="nav-section">STORAGE</div>
+        <button class="nav-item" data-tab="cleaner">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>Storage Cleaner</span>
+          <span class="nav-pill tabular" id="pill-drives">0</span>
+        </button>
+        <button class="nav-item" data-tab="largefiles">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Large Files</span>
+        </button>
+        <button class="nav-item" data-tab="duplicates">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Duplicates</span>
+        </button>
+
+        <div class="nav-section">SYSTEM</div>
+        <button class="nav-item" data-tab="startup">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          <span>Startup Apps</span>
+          <span class="nav-pill tabular" id="pill-startup">0</span>
+        </button>
+        <button class="nav-item" data-tab="debloat">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2L15 8.5L22 9.5L17 14L18.5 21L12 17.5L5.5 21L7 14L2 9.5L9 8.5Z"/></svg>
+          <span>Debloater</span>
+        </button>
+        <button class="nav-item" data-tab="uninstall">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Uninstaller</span>
+        </button>
+        <button class="nav-item" data-tab="restore">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>Restore &amp; Undo</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="muted">System Health</span>
+        <span class="footer-health tabular" id="sb-health-pct">100%</span>
+      </div>
+    </aside>
+
+    <!-- Main Translucent Workspace -->
+    <main class="workspace">
+      <!-- Global Progress Strip -->
+      <div class="hub-strip hidden" id="hub-strip">
+        <div class="hub-row">
+          <div class="hub-left">
+            <span class="hub-title" id="hub-title">Working...</span>
+            <span class="hub-detail muted" id="hub-detail"></span>
+          </div>
+          <div class="hub-right">
+            <span class="hub-count tabular muted" id="hub-count"></span>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="hub-bar" style="width:0%"></div></div>
+      </div>
+
+      <!-- Dynamic Active View Container -->
+      <div class="view-root" id="view-root"></div>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirm-modal">
+    <div class="modal-card">
+      <h3 class="modal-title" id="modal-title">Confirm Action</h3>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="modal-cancel">Cancel</button>
+        <button class="btn-primary" id="modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

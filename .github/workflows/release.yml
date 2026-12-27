@@ -8,35 +8,33 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release Tag Version (e.g. v3.0.2)'
+        description: 'Release Tag Version (e.g. v3.1.0)'
         required: true
-        default: 'v3.0.2'
+        default: 'v3.1.0'
 
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Build & Release Executable
+    name: Build & Release Rust Executable
     runs-on: windows-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Compile OmniClean.exe
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build OmniClean.exe
         shell: pwsh
         run: |
-          Write-Host "Compiling OmniClean.exe using native Windows C# compiler..."
-          # build.rsp is the single source of truth for the compiler flags,
-          # shared with build.bat and the CI workflow.
-          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc "@build.rsp"
-
+          cargo build --release --bin omniclean
+          Copy-Item -Force target\release\omniclean.exe OmniClean.exe
           if (!(Test-Path "OmniClean.exe")) {
             throw "Build failed: OmniClean.exe was not created."
           }
-
           Get-Item OmniClean.exe | Select-Object Name, Length, LastWriteTime
 
       - name: Generate SHA256 Checksums

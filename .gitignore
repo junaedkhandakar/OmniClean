@@ -1,4 +1,6 @@
 # Build artifacts
+/target/
+*.WebView2/
 *.obj
 *.pdb
 *.tmp
