@@ -267,4 +267,6 @@ OmniClean follows a structured incremental release model:
 
 ## License
 
-This project is licensed under the MIT License. Free for personal, organizational, and educational use.
+Copyright (c) 2026 Junaed Khandakar. All Rights Reserved.
+
+Official releases may be used for personal, non-commercial use. Copying, modifying, redistributing, or reusing the source code without prior written permission is prohibited. See [LICENSE](LICENSE) for full terms.
