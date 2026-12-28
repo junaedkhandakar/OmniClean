@@ -3,18 +3,18 @@
 Version: 3.1.1
 Universal Windows Storage Optimizer and Performance Utility.
 
-OmniClean is a native, lightweight Windows desktop application engineered to inspect system drives, reclaim disk space from redundant caches, discover large or duplicate files, trim idle memory working sets, and optimize overall system responsiveness. It ships as a single standalone executable with zero external runtime dependencies (native edition), plus an optional local web edition.
+OmniClean is a native, lightweight Rust Windows desktop application engineered to inspect system drives, reclaim disk space from redundant caches, discover large or duplicate files, uninstall apps with leftover detection, debloat Windows, trim idle memory working sets, and monitor live system telemetry. It ships as a Windows Setup installer (`OmniClean-Setup-v3.1.1.exe`) or a single portable `OmniClean.exe` with zero .NET, Node.js, or PowerShell runtime dependencies, plus an optional local web mode.
 
-OmniClean ships in two editions that share the same goals:
+OmniClean runs in two modes from the same Rust binary:
 
-| Edition | Entry point | Stack |
+| Mode | Entry point | Stack |
 | :--- | :--- | :--- |
-| **Native** | `OmniClean.exe` (built from Cargo workspace via `build.bat`) | Pure Rust + `egui`/`eframe` + native Win32/WinRT/WMI APIs, zero runtime dependencies |
-| **Web** | `OmniClean.exe --serve --open` (or `Launch.bat`) | Built-in Rust `axum` loopback server + embedded `public/` browser UI (zero Node.js or PowerShell) |
+| **Native Desktop** | `OmniClean.exe` or `OmniClean-Setup-v3.1.1.exe` | Pure Rust + `tao` / `wry` Windows 11 Acrylic UI + native Win32/WinRT/WMI APIs |
+| **Web (`--serve`)** | `OmniClean.exe --serve --open` (or `Launch.bat`) | Built-in Rust `axum` loopback server (`127.0.0.1`) + embedded browser UI |
 
-The capabilities matrix below describes the native edition in full; the web edition's feature set, API and security model are documented in the [Web Edition](#web-edition) section.
+The capabilities matrix below describes the desktop edition in full; the local web mode, API, and security model are documented in the [Web Edition](#web-edition) section.
 
-![OmniClean dashboard](docs/screenshot.png)
+![OmniClean v3.1.1 Dashboard](docs/screenshot.png)
 
 ---
 
@@ -86,7 +86,7 @@ The capabilities matrix below describes the native edition in full; the web edit
     - **Preview is the default.** The dry run reports exactly what *would* change without touching the machine; live changes require an explicit confirmation and Administrator rights for machine-wide tweaks.
     - **Safe / Select All / Clear presets.** The Safe preset selects only safe apps and privacy tweaks - a third-party app is never selected automatically.
     - **Live progress instead of a log file.** Both editions stream the engine's progress as it happens: a progress bar, the current item, running counters, a per-item result list and a final applied/skipped/failed summary.
-    - Shared by both editions through one catalogue (`debloat.json`), one engine (`debloat.ps1`) and one set of registry files, so the native and web apps can never disagree about what a tweak does.
+    - Shared by both modes through one embedded catalogue (`debloat.json`), one native Rust registry/WinRT engine (`debloat.rs`), and one set of registry files (`regfiles/`), so desktop and web modes can never disagree about what a tweak does.
 
 12. **Hardware and System Telemetry HUD**
     - Identifies processor architecture, core counts, CPU model, total physical RAM, and live system uptime without requiring external diagnostic tools.
@@ -98,35 +98,34 @@ The capabilities matrix below describes the native edition in full; the web edit
     - A single-instance guard prevents two OmniClean windows from scanning or cleaning concurrently.
     - Unhandled errors are captured to crash logs instead of closing silently.
 
-14. **Dashboard and Health Score (v3.0.0)**
-    - A home page that answers one question at a glance: is this machine healthy, and what is the safest thing to do about it.
-    - The 0-100 health score is explainable - free-space ratio, reclaimable cache size, startup load and memory pressure each list the exact points they cost, so the number is never a black box.
-    - Tiles cover drive capacity (drawn as a ring), reclaimable caches, the last cleanup result, startup impact, memory load and uptime.
-    - One primary action, **Quick Clean (Preview)**, selects the recommended preset and runs a non-destructive preview. A live cleanup still requires the usual confirmation.
+14. **Dashboard and Live Telemetry (v3.1.1)**
+    - Neutral-black Windows 11 Acrylic Bento dashboard showing live system health at a glance.
+    - Explainable 0–100 Health Score radial ring with clickable deduction chips (free-space ratio, reclaimable cache size, startup load, memory pressure).
+    - Live CPU & Memory dual-chart (`Both | CPU | RAM`), Storage & Resource Breakdown donut, physical NVMe/SSD SMART health via WMI, mounted volumes, and quick actions.
+    - **Manual scan on demand**: startup never auto-scans drives — only a silent update check runs on launch; scans run only when you click **Scan Drive** / **Rescan** or **Refresh**.
 
-15. **Global Progress Strip with Cancel (v3.0.0)**
-    - Every long-running operation - storage scan, cleanup, large-file walk, duplicate hashing, debloat, uninstall and restore - reports into one shared progress hub.
-    - A strip docked under the title bar shows the operation, the current item, `n / total`, a percent bar, elapsed time and a single **Cancel** button.
-    - Only one operation runs at a time, so two scans can never compete. Cancelling leaves the UI in a clean, re-runnable state.
-    - Operations that previously had no progress now report it: the storage scan counts categories and running size, the large-file walk shows folders/files scanned, and the duplicate finder separates size grouping from SHA-256 hashing.
+15. **Per-Task Animated Progress Bars (v3.1.1)**
+    - Every task — Storage Cleaner, Large Files, Duplicates, Debloater, App Uninstaller, Restore, and Updates — has its own independent animated progress bar inside its own page with live elapsed timers, status icons, and completion feedback.
 
-16. **App Uninstaller with Leftovers (v3.0.0)**
+16. **Built-in Auto-Updater & Windows Installer (v3.1.1)**
+    - Checks GitHub Releases automatically on launch via native WinHttp (and on demand via **Check for Updates** in Settings).
+    - Prompts before downloading, verifies the binary against `SHA256SUMS.txt`, swaps the executable safely, and restarts into the new version.
+    - Ships as both a standard Inno Setup Windows installer (`OmniClean-Setup-v3.1.1.exe`) and a standalone portable `OmniClean.exe`.
+
+17. **App Uninstaller with Leftovers (v3.0.0)**
     - Lists installed programs from `HKLM`, `HKLM\WOW6432Node` and `HKCU` uninstall keys with publisher, version, size and install date, plus search and sort.
-    - Uninstalling runs the program's own registered command through `ProcessStartInfo` - never through a shell string - so a registry value can never become an arbitrary command line.
+    - Uninstalling runs the program's own registered command directly — never through a shell string — so a registry value can never become an arbitrary command line.
     - **Leftover removal is always a separate step**: candidate folders and `Run` values are listed first, filtered through the existing protected-path guard, and deleted only after an explicit confirmation. Everything is written to a manifest.
 
-17. **Cleanup History and Reports (v3.0.0)**
+18. **Cleanup History and Reports (v3.0.0)**
     - Every operation type (clean, debloat, uninstall, restore) appends to an index kept beside the manifests in `%APPDATA%\OmniClean\logs`.
     - The History page filters by type and date range, totals the space reclaimed over time, shows the real per-item manifest lines, exports to CSV, opens the manifest and prunes old entries under a retention setting.
 
-18. **Restore Points and Undo (v3.0.0)**
-    - Creates a Windows System Restore point via `SRSetRestorePoint` before a destructive run when the user asks for one. When System Protection is off or Administrator rights are missing, the reason is reported - the operation is never blocked silently.
-    - Debloat tweaks applied by a live run can be reverted individually or as a whole, using the paired undo registry files already shipped in `regfiles/`.
+19. **Restore Points, Undo & Preferences (v3.0.0)**
+    - Creates a Windows System Restore point via `SRSetRestorePoint` before a destructive run when enabled. When System Protection is off or Administrator rights are missing, the reason is reported — the operation is never blocked silently.
+    - Debloat tweaks applied by a live run can be reverted individually or as a whole using the paired undo registry files shipped in `regfiles/`.
     - Startup entries parked under `HKCU\Software\OmniClean\DisabledStartup` can all be restored in one click.
-
-19. **Themes and Preferences (v3.0.0)**
-    - Dark, Light and System themes plus five accent colours, applied live. Every colour in the window resolves through `DynamicResource`, so a theme switch repaints the whole shell.
-    - Preferences (theme, accent, default dry-run, restore point before cleanup, history retention, startup page) persist to `%APPDATA%\OmniClean\settings.json`.
+    - Preferences (default dry-run, restore point before cleanup, history retention) persist to `%APPDATA%\OmniClean\settings.json`.
 
 ---
 
@@ -161,21 +160,24 @@ OmniClean is intentionally engineered with strict safety constraints to prevent 
 ## Technical Architecture
 
 - **Language**: Pure Rust (Edition 2021) — zero .NET, Node.js, or PowerShell runtime dependencies.
-- **GUI Engine**: `egui` / `eframe` with a themeable design system (True Black Dark / True White Light / System plus 6 accent colors) and custom painter visuals (circular health ring gauge, live RAM sparkline).
+- **Desktop Shell**: Native frameless Windows 11 Acrylic window via `tao` + `wry` (WebView2) + `window-vibrancy`, with WebView2 profile stored in `%LOCALAPPDATA%\OmniClean\WebView2` so `Program Files` installations work cleanly without elevation.
 - **Workspace Layout**: Three Cargo crates compiled into a single `OmniClean.exe`:
-  - `crates/omniclean-core` — shared engine: `taxonomy.rs`, `resolvers.rs`, `cleaner.rs` (Win32 `SHEmptyRecycleBinW` & `wuauserv` SCM), `analysis.rs` (whole-volume large-file walker, parallel `rayon` SHA-256 duplicate finder, startup registry manager), `debloat.rs` (native `.reg` parser/Win32 applier + WinRT `PackageManager` AppX remover), `uninstall.rs`, `restore.rs` (`SRSetRestorePointW`), `history.rs`, `telemetry.rs` (Win32 CPU/RAM/Power + native WMI SMART disk health), `settings.rs`, `scheduler.rs`.
-  - `crates/omniclean-web` — built-in `axum` loopback HTTP server (`127.0.0.1`) with Host/Origin guards, CSP headers, NDJSON streaming, and `rust-embed` static `public/` UI.
-  - `crates/omniclean-app` — unified CLI & `eframe` desktop application with 10 sidebar views, shared `ProgressHub`, single-instance mutex, and embedded `app.ico` / `app.manifest`.
-- **Shared Cleanup Taxonomy & Debloat Catalogue**: `targets.json`, `debloat.json`, and `regfiles/` are embedded at compile time (with adjacent-file override support), so the native GUI and `--serve` web edition always share the exact same engine and data.
-- **Binary Footprint**: ~5.7 MB standalone executable (LTO + stripped) with zero external runtime dependencies.
+  - `crates/omniclean-core` — shared engine: `taxonomy.rs`, `resolvers.rs`, `cleaner.rs` (Win32 `SHEmptyRecycleBinW` & `wuauserv` SCM), `analysis.rs` (whole-volume large-file walker, parallel `rayon` SHA-256 duplicate finder, startup registry manager), `debloat.rs` (native `.reg` parser/Win32 applier + WinRT `PackageManager` AppX remover), `uninstall.rs`, `restore.rs` (`SRSetRestorePointW`), `history.rs`, `telemetry.rs` (Win32 CPU/RAM/Power + native WMI SMART disk health), `settings.rs`, `scheduler.rs`, `updater.rs` (native WinHttp GitHub Releases updater with SHA-256 verification).
+  - `crates/omniclean-web` — built-in `axum` loopback HTTP server (`127.0.0.1`) with Host/Origin guards, CSP headers, NDJSON streaming, embedded `desktop_ui/` Acrylic UI, and embedded `public/` web UI.
+  - `crates/omniclean-app` — unified CLI & native desktop application with single-instance mutex + window focus, crash/startup error logging, and embedded `app.ico` / `app.manifest`.
+- **Shared Cleanup Taxonomy & Debloat Catalogue**: `targets.json`, `debloat.json`, and `regfiles/` are embedded at compile time (with adjacent-file override support), so the desktop app and `--serve` web mode always share the exact same engine and data.
+- **Installer**: Inno Setup 6 script (`installer/OmniClean.iss` + `build-installer.bat`) producing `OmniClean-Setup-v3.1.1.exe`.
 
 ---
 
 ## Compilation Instructions
 
-### Option 1: Automated Script
+### Option 1: Automated Scripts
 
-Execute `build.bat` from the root directory.
+```powershell
+build.bat            # Compiles OmniClean.exe
+build-installer.bat  # Compiles dist\OmniClean-Setup-v3.1.1.exe (requires Inno Setup 6)
+```
 
 ### Option 2: Cargo CLI
 
@@ -192,7 +194,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 | Command | Functionality |
 | :--- | :--- |
-| `OmniClean.exe` | Launches the interactive `egui`/`eframe` desktop GUI. |
+| `OmniClean.exe` | Launches the native Windows 11 Acrylic desktop GUI. |
 | `OmniClean.exe --serve [--port 4982] [--open]` | Starts the built-in loopback Web Edition HTTP server (and optionally opens the browser). |
 | `OmniClean.exe --silent-clean` | Executes a headless, background cleanup of safe temporary caches without opening the GUI window. |
 | `OmniClean.exe --validate-taxonomy` | Validates the embedded `targets.json` cleanup taxonomy and exits with code 0 (valid) or 1 (invalid). |
@@ -202,76 +204,37 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ## Web Edition
 
-A local, browser-based companion built around a Node.js backend and the same PowerShell cleanup philosophy.
-
-### Requirements
-
-- Windows 10/11 (the cleanup engine is PowerShell-based)
-- Node.js 18 or newer available on `PATH`
+A local, browser-based mode built directly into `OmniClean.exe` via `axum` — no Node.js or PowerShell required.
 
 ### Usage
 
 | Command | Function |
 | :--- | :--- |
-| `Launch.bat` | Starts the local engine (if not already running) and opens the UI in an app window (Chrome/Edge, falls back to the default browser). |
-| `Launch.bat stop` | Stops the background engine. |
-| `Launch.bat restart` | Restarts the background engine. |
-| `npm start` | Starts the backend directly at `http://127.0.0.1:4982`. |
-| `set PORT=5000` then `npm start` | Runs the backend on a different port. |
-| `npm test` | Runs the smoke test suite (`test/smoke.test.js`). |
-
-The engine logs to `server.log` next to `Launch.bat`.
-
-### Architecture
-
-| File | Role |
-| :--- | :--- |
-| `targets.ps1` | Single source of truth for cleanable categories, shared by scan and clean. |
-| `scan.ps1` | Emits one JSON document: disk metrics, category sizes, scheduler state, system telemetry. |
-| `cleaner.ps1` | Deletes the requested categories. Accepts `-Categories "id1,id2"` and `-DryRun` (preview only). |
-| `server.js` | Static file host + JSON API, bound to loopback only. |
-| `public/` | Browser UI. |
+| `Launch.bat` | Starts `OmniClean.exe --serve --open` and opens the UI in your browser. |
+| `OmniClean.exe --serve --port 5000 --open` | Runs the local web server on a custom port. |
+| `cargo test --workspace` | Runs the Rust unit and HTTP integration test suite (18 tests). |
 
 ### API
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/api/status` | `GET` | Disk usage, category sizes, scheduler state, system info (cached ~20 s). |
-| `/api/clean` | `POST` | Body `{"categories": ["recycle_bin", ...], "dryRun": true, "drive": "C:"}` - runs `cleaner.ps1` and returns its log lines plus refreshed disk stats. **`dryRun` defaults to `true`**, so a cleanup never deletes unless the caller explicitly passes `"dryRun": false`. |
-| `/api/schedule` | `POST` | Body `{"enable": true}` or `{"enable": false}` - creates/removes a weekly Task Scheduler job (`StorageOptimizerAutoClean`, Sundays 12:00). |
-| `/api/taxonomy` | `GET` | The grouped cleanup catalogue (6 groups, 41 targets) as declared in `targets.json`. |
-| `/api/largefiles` | `GET` | Deep scan of a volume. Query `?drive=C:&minSizeMB=100&top=200` - returns the largest files, the folders holding them and a breakdown by file type. |
-
-`/api/status` also accepts `?drive=C:` to report on a specific volume, and
-returns the list of local fixed drives for the drive picker.
+| `/api/status` | `GET` | Disk usage, category sizes, scheduler state, and system telemetry (`?drive=C:&fresh=true`). |
+| `/api/clean` / `/api/clean/stream` | `POST` | Runs cleanup (`dryRun` defaults to `true`) and returns logs or NDJSON progress events. |
+| `/api/debloat/apply` | `POST` | Applies or previews selected registry tweaks and AppX removals as an NDJSON stream. |
+| `/api/schedule` | `POST` | Enables or disables the weekly Task Scheduler job (`StorageOptimizerAutoClean`, Sundays 12:00). |
+| `/api/taxonomy` | `GET` | The grouped cleanup catalogue (6 groups, 41 targets) from `targets.json`. |
+| `/api/largefiles` | `GET` | Whole-volume deep scan (`?drive=C:&minSizeMB=100&top=200`). |
+| `/api/update/check` | `GET` | Checks GitHub Releases for a newer version and returns release metadata + checksums. |
 
 ### Security Model
 
-- The server binds to `127.0.0.1` only and emits no CORS headers, so web pages other than the UI cannot read its responses.
+- The server binds to `127.0.0.1` only and emits no CORS headers, so external web pages cannot read its responses.
 - Requests carrying a foreign `Host` header (DNS rebinding) or `Origin` header (cross-site request) are rejected with `403`.
-- Category ids are validated against a fixed allowlist in `server.js` and executed via `execFile` (never through a shell), so request data can never become a shell command.
-- Static file serving resolves paths and refuses anything outside `public/`.
-- `cleaner.ps1` independently re-validates its `-Categories` input and supports `-DryRun`.
-- **Preview by default.** `POST /api/clean` treats `dryRun` as `true` unless the request explicitly says `false`, and the UI ships with *Preview only* switched on. A live run additionally requires an explicit confirmation dialog.
-- Request bodies are capped at 8 KB and category ids must match `^[a-z][a-z0-9_]*$`.
-- Static responses carry a strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`.
-- Only cache folders are ever touched - browser profiles, cookies, bookmarks and saved passwords are never read or deleted.
-- A protected-path guard exists in **both** engines: `WinSxS`, `Installer`, `servicing`, `DriverStore`, `System32\config`, `Package Cache`, `Docker\wsl` and `Program Files` can never be emptied, even if a taxonomy entry points at them. A test asserts no taxonomy entry targets one of those locations.
-- The deep scan is read-only - it reports what it finds and never deletes anything.
-
-### Debloater Safety
-
-- **Preview by default.** `POST /api/debloat/apply` treats `dryRun` as `true` unless the request explicitly says `false`, and the UI ships with *Preview only* switched on. A live run additionally requires an explicit confirmation dialog, and machine-wide tweaks additionally require Administrator rights.
-- Feature and app ids are validated against an allowlist derived from `debloat.json` itself, so the API can never accept an id the catalogue does not define. `debloat.ps1` re-validates the same ids independently before it touches the registry.
-- Every registry file is applied through `regimport`, never through a shell string, and every tweak ships with a matching undo file. A registry backup is written before the first change.
-- The debloat catalogue is shared by both editions through one `debloat.json`, one `debloat.ps1` and one `regfiles/` directory, so the native and web apps cannot drift apart on what a tweak does.
-- A test asserts that no registry file targets a protected system location.
-
-### Testing
-
-`npm test` starts the server on a test port and verifies the API contract, the security boundaries above, and that `cleaner.ps1` receives comma-separated categories as separate ids (a regression here would silently disable all cleaning). The suite also checks that the native `CURRENT_VERSION`, `package.json` and this README all state the same version, and that the category allowlist in `server.js` matches `targets.ps1`. The only cleaner invocations in tests use `-DryRun` or an invalid id, so the suite never deletes files.
-
-The debloater is covered by its own tests: the catalogue's internal consistency (unique ids, known tiers, every registry file present), the engine's dry-run guarantee that a real change is never reported as applied, the API's rejection of unknown ids, command-injection payloads, foreign `Origin` headers and oversized bodies, and the browser panel's behaviour. The browser tests load the real `public/debloat.js` against a small DOM shim and drive the whole journey - load the catalogue, pick a preset, toggle a target, confirm, watch the progress bar advance through a chunk-split event stream, and report a failed run instead of finishing quietly.
+- Category and debloat IDs are validated against the embedded catalogues, and request bodies are size-capped.
+- Static responses carry strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer` headers.
+- **Preview by default**: `POST /api/clean` and `POST /api/debloat/apply` treat `dryRun` as `true` unless explicitly set to `false`, and live runs require confirmation.
+- Only cache folders are touched — browser profiles, cookies, bookmarks, and saved passwords are never read or deleted.
+- A protected-path guard blocks `WinSxS`, `Installer`, `servicing`, `DriverStore`, `System32\config`, `Package Cache`, `Docker\wsl`, and `Program Files`.
 
 ---
 
@@ -284,8 +247,10 @@ OmniClean follows a structured incremental release model:
 
 ### Release History
 
-- **v3.0.0** - New UI for the native edition: Dashboard with an explainable health score, a global progress strip with cancel for every long-running operation, cleanup history and CSV export, an app uninstaller with separate leftover removal, restore points and debloat undo, and Dark/Light/System themes with accent colours.
-- **v2.0.0** - Windows Debloater for both editions. 39 privacy/ads/tracking tweaks and 162 removable AppX apps from one shared catalogue, preview-by-default with confirmation, and a live progress bar replacing the log console.
+- **v3.1.1** - Native WinHttp auto-updater with SHA-256 verification, Inno Setup Windows installer (`OmniClean-Setup-v3.1.1.exe`), minimal geometric app icon, independent per-task animated progress bars, manual scan on demand, and `%LOCALAPPDATA%\OmniClean\WebView2` profile support for `Program Files` installs.
+- **v3.1.0** - Complete pure Rust rewrite (3-crate Cargo workspace) with neutral-black Windows 11 Acrylic desktop UI, live CPU/RAM dual-chart, storage breakdown donut, NVMe SMART health, and built-in `axum` web mode.
+- **v3.0.0** - Dashboard with explainable health score, cleanup history and CSV export, app uninstaller with separate leftover removal, and restore points / debloat undo.
+- **v2.0.0** - Windows Debloater: 39 privacy/ads/tracking tweaks and 162 removable AppX apps from one shared catalogue with preview-by-default.
 - **v1.2.0** - Shared cleanup taxonomy, whole-volume deep scan, and product site.
 - **v1.1.0** - Safety-first cleanup, drive support, and parity fixes.
 
@@ -294,9 +259,9 @@ OmniClean follows a structured incremental release model:
 ## Repository and CI/CD Pipeline
 
 - **Source Repository**: `https://github.com/junaedkhandakar/OmniClean.git`
-- **CI Pipeline**: `.github/workflows/ci.yml` runs the web edition test suite and a native compile check on every push and pull request.
-- **Release Automation**: GitHub Actions workflow (`.github/workflows/release.yml`) automatically compiles and attaches `OmniClean.exe` to official GitHub Releases on tag pushes (`v1.0.1`, `v*`).
-- **Binary Distribution**: Standalone executables are distributed exclusively through GitHub Releases; no binary `.exe` files are tracked in the Git repository tree.
+- **CI Pipeline**: `.github/workflows/ci.yml` runs `cargo clippy` and `cargo test --workspace` on every push and pull request.
+- **Release Automation**: `.github/workflows/release.yml` automatically compiles and publishes `OmniClean.exe`, `OmniClean-Setup-vX.Y.Z.exe`, and `SHA256SUMS.txt` on tag pushes (`v*`).
+- **Binary Distribution**: Executables and installers are distributed exclusively through GitHub Releases; no binary `.exe` files are tracked in Git.
 
 ---
 
