@@ -30,6 +30,7 @@ use omniclean_core::{
         list_installed_apps, remove_leftovers, run_uninstaller, scan_leftovers_for_apps,
         InstalledApp, LeftoverItem,
     },
+    updater::{check_for_updates, download_and_install_update, UpdateInfo},
 };
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
@@ -226,6 +227,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/restore", get(handle_restore_list))
         .route("/api/restore/create", post(handle_restore_create))
         .route("/api/settings", get(handle_settings_get).post(handle_settings_save))
+        .route("/api/update/check", get(handle_update_check))
+        .route("/api/update/install", post(handle_update_install))
         .fallback(get(handle_static))
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -982,6 +985,36 @@ async fn handle_settings_save(body: Bytes) -> Response {
     match settings.save() {
         Ok(()) => Json(serde_json::json!({ "success": true })).into_response(),
         Err(e) => json_error(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+async fn handle_update_check() -> Response {
+    match tokio::task::spawn_blocking(check_for_updates).await {
+        Ok(Ok(info)) => {
+            let mut resp = Json(info).into_response();
+            add_api_headers(resp.headers_mut());
+            resp
+        }
+        Ok(Err(e)) => json_error(StatusCode::BAD_GATEWAY, e),
+        Err(e) => json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+async fn handle_update_install(body: Bytes) -> Response {
+    let info: UpdateInfo = match parse_limited_json(body, MAX_BODY_BYTES).await {
+        Ok(r) => r,
+        Err(resp) => return resp,
+    };
+    match tokio::task::spawn_blocking(move || download_and_install_update(&info)).await {
+        Ok(Ok(msg)) => {
+            let mut resp =
+                Json(serde_json::json!({ "success": true, "restarting": true, "message": msg }))
+                    .into_response();
+            add_api_headers(resp.headers_mut());
+            resp
+        }
+        Ok(Err(e)) => json_error(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     }
 }
 

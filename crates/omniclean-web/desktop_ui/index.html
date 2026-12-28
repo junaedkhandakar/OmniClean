@@ -10,8 +10,10 @@
   <!-- Custom Frameless Title Bar -->
   <header class="titlebar" id="titlebar">
     <div class="titlebar-left" id="titlebar-drag">
-      <svg class="brand-mark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <svg class="brand-mark" width="16" height="16" viewBox="0 0 32 32" fill="none">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="#111113" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+        <circle cx="16" cy="16" r="7.5" stroke="#f4f4f5" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="29 19" transform="rotate(42 16 16)"/>
+        <circle cx="16" cy="16" r="7.5" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="9.5 38.5" transform="rotate(298 16 16)"/>
       </svg>
       <span class="titlebar-name">OmniClean</span>
     </div>
@@ -33,16 +35,17 @@
     <!-- Left Sidebar (220px) -->
     <aside class="sidebar">
       <div class="brand-block">
-        <div class="brand-icon-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="m9 12 2 2 4-4"/>
+        <div class="brand-icon-box" style="background:transparent;border:none;padding:0;">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+            <rect x="1" y="1" width="30" height="30" rx="8" fill="#111113" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+            <circle cx="16" cy="16" r="7.5" stroke="#f4f4f5" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="29 19" transform="rotate(42 16 16)"/>
+            <circle cx="16" cy="16" r="7.5" stroke="#38BDF8" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="9.5 38.5" transform="rotate(298 16 16)"/>
           </svg>
         </div>
         <div class="brand-meta">
           <div class="brand-title-row">
             <span class="brand-title">OmniClean</span>
-            <span class="version-pill" id="sb-version">v3.1.0</span>
+            <span class="version-pill" id="sb-version">v3.1.1</span>
           </div>
           <div class="brand-host" id="sb-hostname">WINDOWS-PC</div>
         </div>
@@ -99,6 +102,11 @@
         </button>
       </nav>
 
+      <button class="nav-item hidden" id="sb-update-btn" style="margin-top:8px;border-color:rgba(56,189,248,0.28);background:rgba(56,189,248,0.08);color:#f4f4f5;">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="sb-update-label">Update Available</span>
+      </button>
+
       <div class="sidebar-footer">
         <span class="muted">System Health</span>
         <span class="footer-health tabular" id="sb-health-pct">100%</span>
@@ -107,20 +115,6 @@
 
     <!-- Main Translucent Workspace -->
     <main class="workspace">
-      <!-- Global Progress Strip -->
-      <div class="hub-strip hidden" id="hub-strip">
-        <div class="hub-row">
-          <div class="hub-left">
-            <span class="hub-title" id="hub-title">Working...</span>
-            <span class="hub-detail muted" id="hub-detail"></span>
-          </div>
-          <div class="hub-right">
-            <span class="hub-count tabular muted" id="hub-count"></span>
-          </div>
-        </div>
-        <div class="bar-track"><div class="bar-fill" id="hub-bar" style="width:0%"></div></div>
-      </div>
-
       <!-- Dynamic Active View Container -->
       <div class="view-root" id="view-root"></div>
     </main>

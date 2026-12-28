@@ -51,7 +51,9 @@ const state = {
   settings: null,
   scheduled: false,
   settingsMsg: '',
-  busy: false,
+  updateInfo: null,
+  updateStatus: 'Checking on launch...',
+  tasks: {},
 };
 
 // ---- Native Window IPC (tao + wry) ----
@@ -153,24 +155,118 @@ async function apiPost(url, body) {
   return r.json();
 }
 
-// ---- Global Progress Hub ----
-function hubShow(title, detail = '', pct = 0, count = '') {
-  state.busy = true;
-  document.getElementById('hub-strip').classList.remove('hidden');
-  document.getElementById('hub-title').textContent = title;
-  document.getElementById('hub-detail').textContent = detail;
-  document.getElementById('hub-count').textContent = count;
-  document.getElementById('hub-bar').style.width = `${Math.max(4, Math.min(100, pct))}%`;
+// ---- Per-Task Animated Progress System ----
+const TASK_SPINNER_SVG = `<svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,0.14)" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+const TASK_OK_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const TASK_ERR_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+function fmtElapsed(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function hubDone(title, detail = '') {
-  state.busy = false;
-  document.getElementById('hub-title').textContent = title;
-  document.getElementById('hub-detail').textContent = detail;
-  document.getElementById('hub-bar').style.width = '100%';
+function isTaskBusy(taskId) {
+  return Boolean(state.tasks[taskId]?.running);
+}
+
+function taskStart(taskId, title, detail = '', pct = null, count = '') {
+  const prev = state.tasks[taskId];
+  const startedAt = prev?.running ? prev.startedAt : Date.now();
+  state.tasks[taskId] = {
+    visible: true,
+    running: true,
+    failed: false,
+    title,
+    detail,
+    pct,
+    count,
+    startedAt,
+    elapsed: fmtElapsed(Date.now() - startedAt),
+  };
+  patchTaskBarDom(taskId);
+}
+
+function taskDone(taskId, title, detail = '', failed = false) {
+  const prev = state.tasks[taskId];
+  const elapsed = prev ? fmtElapsed(Date.now() - prev.startedAt) : '00:00';
+  state.tasks[taskId] = {
+    visible: true,
+    running: false,
+    failed,
+    title,
+    detail,
+    pct: failed ? null : 100,
+    count: prev?.count || '',
+    startedAt: prev?.startedAt || Date.now(),
+    elapsed,
+  };
+  patchTaskBarDom(taskId);
   setTimeout(() => {
-    if (!state.busy) document.getElementById('hub-strip').classList.add('hidden');
-  }, 2200);
+    const cur = state.tasks[taskId];
+    if (cur && !cur.running) {
+      cur.visible = false;
+      const el = document.getElementById(`task-bar-${taskId}`);
+      if (el) el.classList.add('hidden');
+    }
+  }, 3200);
+}
+
+function renderTaskBarHtml(taskId) {
+  const t = state.tasks[taskId];
+  if (!t || !t.visible) {
+    return `<div class="hub-strip hidden" id="task-bar-${taskId}"></div>`;
+  }
+  const icon = t.running ? TASK_SPINNER_SVG : (t.failed ? TASK_ERR_SVG : TASK_OK_SVG);
+  const indet = t.running && (t.pct === null || t.pct < 0);
+  const pctNum = t.pct === null || t.pct < 0 ? 0 : Math.max(2, Math.min(100, Math.round(t.pct)));
+  const barCls = !t.running
+    ? (t.failed ? 'bar-fill bar-error' : 'bar-fill bar-done')
+    : (indet ? 'bar-fill bar-indeterminate' : 'bar-fill bar-animated');
+  const widthStyle = indet ? '' : `width:${t.running ? pctNum : 100}%`;
+  const pctLabel = t.running ? (indet ? '' : `${pctNum}%`) : (t.failed ? '' : '100%');
+
+  return `<div class="hub-strip" id="task-bar-${taskId}">
+    <div class="hub-row">
+      <div class="hub-left">
+        <span class="hub-icon">${icon}</span>
+        <span class="hub-title">${esc(t.title)}</span>
+        <span class="hub-detail muted">${esc(t.detail)}</span>
+      </div>
+      <div class="hub-right tabular">
+        ${pctLabel ? `<span class="hub-pct">${pctLabel}</span>` : ''}
+        ${t.count ? `<span class="hub-count muted">${esc(t.count)}</span>` : ''}
+        <span class="hub-elapsed muted" id="task-elapsed-${taskId}">${esc(t.elapsed)}</span>
+      </div>
+    </div>
+    <div class="bar-track"><div class="${barCls}" style="${widthStyle}"></div></div>
+  </div>`;
+}
+
+function patchTaskBarDom(taskId) {
+  const el = document.getElementById(`task-bar-${taskId}`);
+  if (!el) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = renderTaskBarHtml(taskId);
+  el.replaceWith(tmp.firstElementChild);
+}
+
+// Live 500ms elapsed ticker for all running tasks
+setInterval(() => {
+  for (const [id, t] of Object.entries(state.tasks)) {
+    if (t.running) {
+      t.elapsed = fmtElapsed(Date.now() - t.startedAt);
+      const el = document.getElementById(`task-elapsed-${id}`);
+      if (el) el.textContent = t.elapsed;
+    }
+  }
+}, 500);
+
+function skeletonTableRows(cols, count = 4) {
+  return Array.from({ length: count }, (_, i) => `
+    <tr>${Array.from({ length: cols }, (__, j) =>
+      `<td><div class="skeleton-row" style="width:${j === 0 ? 68 - (i * 6) : 45}%"></div></td>`
+    ).join('')}</tr>`
+  ).join('');
 }
 
 // ---- Confirmation Modal ----
@@ -226,7 +322,7 @@ async function pollVitals() {
     state.ramHistory.push(Number(v.memory?.loadPct) || 0);
     if (state.ramHistory.length > 24) state.ramHistory.shift();
 
-    document.getElementById('sb-version').textContent = v.version || 'v3.1.0';
+    document.getElementById('sb-version').textContent = v.version || 'v3.1.1';
     document.getElementById('sb-hostname').textContent = v.hostname || 'WINDOWS-PC';
     document.getElementById('pill-health').textContent = v.healthScore ?? 100;
     document.getElementById('sb-health-pct').textContent = `${v.healthScore ?? 100}%`;
@@ -273,8 +369,8 @@ function patchDashboardLive(v) {
   if (reclEl) reclEl.textContent = fmtMB(v.reclaimableMB || 0);
 }
 
-// ---- Data Loaders ----
-async function initTaxonomyAndScan() {
+// ---- Data Loaders (No auto-scan on startup — user clicks Scan when ready) ----
+async function initMetadataOnly() {
   try {
     const [tax, safe, hist] = await Promise.all([
       apiGet('/api/taxonomy'),
@@ -284,12 +380,13 @@ async function initTaxonomyAndScan() {
     state.groups = tax.groups || [];
     state.selectedTargets = new Set(safe.ids || []);
     state.history = hist.entries || [];
-    await rescanStorage(false);
+    if (state.tab === 'dashboard' || state.tab === 'cleaner') render(false);
   } catch { /* ignore */ }
 }
 
 async function rescanStorage(fresh = true) {
-  hubShow(`Scanning drive ${state.selectedDrive}`, 'Measuring cleanable caches...', 35);
+  taskStart('cleaner', `Scanning drive ${state.selectedDrive}`, 'Measuring cleanable caches across all targets...', null);
+  if (state.tab === 'cleaner') render(false);
   try {
     const data = await apiGet(`/api/status?drive=${encodeURIComponent(state.selectedDrive)}&fresh=${fresh}`);
     state.scanResults.clear();
@@ -297,17 +394,18 @@ async function rescanStorage(fresh = true) {
       state.scanResults.set(c.id, c);
       if (!c.installed) state.selectedTargets.delete(c.id);
     }
-    hubDone('Storage scan complete');
+    taskDone('cleaner', 'Storage scan complete', `${(data.categories || []).length} targets checked`);
     pollVitals();
     if (state.tab === 'cleaner') render(false);
   } catch (e) {
-    hubDone('Scan failed', String(e));
+    taskDone('cleaner', 'Scan failed', String(e), true);
   }
 }
 
 async function runCleanStream(ids, dryRun) {
-  hubShow(dryRun ? 'Previewing cleanup' : 'Cleaning storage', `${ids.length} target(s)`, 10);
+  taskStart('cleaner', dryRun ? 'Previewing cleanup' : 'Cleaning storage', `${ids.length} target(s)`, 5, `0 / ${ids.length}`);
   state.cleanLogs.push(`--- ${dryRun ? 'PREVIEW' : 'LIVE'} cleanup (${ids.length} targets on ${state.selectedDrive}) ---`);
+  if (state.tab === 'cleaner') render(false);
   try {
     const res = await fetch('/api/clean/stream', {
       method: 'POST',
@@ -327,13 +425,13 @@ async function runCleanStream(ids, dryRun) {
         if (!line.trim()) continue;
         const ev = JSON.parse(line);
         if (ev.type === 'progress') {
-          hubShow(ev.label, ev.detail, (ev.step / Math.max(1, ev.total)) * 100, `${ev.step} / ${ev.total}`);
+          taskStart('cleaner', ev.label, ev.detail, (ev.step / Math.max(1, ev.total)) * 100, `${ev.step} / ${ev.total}`);
         } else if (ev.type === 'item') {
           state.cleanLogs.push(`[${ev.status.toUpperCase()}] ${ev.label}: ${ev.message}`);
         } else if (ev.type === 'done') {
           const msg = `${dryRun ? 'Preview' : 'Cleanup'} finished: ${fmtMB(ev.freedMB)} (${ev.processed} targets)`;
           state.cleanLogs.push(msg);
-          hubDone(msg);
+          taskDone('cleaner', dryRun ? 'Preview complete' : 'Cleanup complete', msg);
           showToast(msg, 'emerald');
         }
       }
@@ -342,9 +440,11 @@ async function runCleanStream(ids, dryRun) {
         if (box) { box.textContent = state.cleanLogs.join('\n'); box.scrollTop = box.scrollHeight; }
       }
     }
-    await rescanStorage(true);
+    const hist = await apiGet('/api/history');
+    state.history = hist.entries || [];
+    pollVitals();
   } catch (e) {
-    hubDone('Cleanup error', String(e));
+    taskDone('cleaner', 'Cleanup error', String(e), true);
     showToast('Cleanup error', 'rose');
   }
 }
@@ -362,7 +462,9 @@ async function loadDebloat() {
 
 async function runDebloatStream(features, apps, dryRun, undo = false) {
   state.debloatLog = [];
-  hubShow(undo ? 'Reverting tweaks' : (dryRun ? 'Previewing debloat' : 'Applying debloat'), '', 10);
+  const total = features.length + apps.length;
+  taskStart('debloat', undo ? 'Reverting tweaks' : (dryRun ? 'Previewing debloat' : 'Applying debloat'), '', 5, `0 / ${total}`);
+  if (state.tab === 'debloat') render(false);
   try {
     const res = await fetch('/api/debloat/apply', {
       method: 'POST',
@@ -382,28 +484,29 @@ async function runDebloatStream(features, apps, dryRun, undo = false) {
         if (!line.trim()) continue;
         const ev = JSON.parse(line);
         if (ev.type === 'progress') {
-          hubShow(ev.label, ev.detail || '', (ev.step / Math.max(1, ev.total)) * 100, `${ev.step} / ${ev.total}`);
+          taskStart('debloat', ev.label, ev.detail || '', (ev.step / Math.max(1, ev.total)) * 100, `${ev.step} / ${ev.total}`);
         } else if (ev.type === 'item') {
           state.debloatLog.push(ev);
         } else if (ev.type === 'done') {
           const summary = `${ev.applied} applied, ${ev.skipped} skipped, ${ev.failed} failed`;
-          hubDone(`Debloat (${ev.mode}) complete`, summary);
+          taskDone('debloat', `Debloat (${ev.mode}) complete`, summary, ev.failed > 0);
           showToast(`Debloat finished: ${summary}`, ev.failed > 0 ? 'amber' : 'emerald');
         }
       }
       if (state.tab === 'debloat') render(false);
     }
   } catch (e) {
-    hubDone('Debloat error', String(e));
+    taskDone('debloat', 'Debloat error', String(e), true);
     showToast('Debloat error', 'rose');
   }
 }
 
 async function loadUninstall() {
-  hubShow('Reading installed programs', 'Scanning registry keys...', 40);
+  taskStart('uninstall', 'Reading installed programs', 'Scanning HKLM, WOW6432Node & HKCU registry keys...', null);
+  if (state.tab === 'uninstall') render(false);
   const data = await apiGet('/api/uninstall');
   state.uninstallApps = data.apps || [];
-  hubDone(`${state.uninstallApps.length} programs loaded`);
+  taskDone('uninstall', 'Installed programs loaded', `${state.uninstallApps.length} programs found`);
   render(false);
 }
 
@@ -559,9 +662,11 @@ function renderDashboard() {
         <p class="page-sub">Live System Health, Processor, Memory &amp; Storage Diagnostics</p>
       </div>
       <div class="head-actions">
-        <button class="btn-secondary" id="dash-refresh" ${state.busy ? 'disabled' : ''}>Refresh</button>
+        <button class="btn-secondary" id="dash-refresh" ${isTaskBusy('cleaner') ? 'disabled' : ''}>Refresh</button>
       </div>
     </div>
+    ${renderTaskBarHtml('update')}
+    ${renderTaskBarHtml('cleaner')}
 
     <div class="bento">
       <!-- Row 1: 3 Cards (4 + 4 + 4 = 12 cols) -->
@@ -832,7 +937,8 @@ function buildCleanerRowsHtml() {
       const inst = scan ? scan.installed : true;
       const sz = scan ? scan.sizeMB : 0;
       const chk = inst && state.selectedTargets.has(t.id);
-      const badge = !scan ? `<span class="badge badge-neutral">Scanning...</span>`
+      const badge = !scan
+        ? (isTaskBusy('cleaner') ? `<span class="badge badge-neutral">Scanning...</span>` : `<span class="muted" style="font-size:11.5px;">Not scanned</span>`)
         : !inst ? `<span class="badge badge-neutral">Not Detected</span>`
         : sz > 1024 ? `<span class="badge badge-amber tabular">${fmtMB(sz)}</span>`
         : sz > 0.05 ? `<span class="tabular" style="color:var(--accent);font-weight:500;">${fmtMB(sz)}</span>`
@@ -886,7 +992,7 @@ function wireCleanerCheckboxes() {
       const { selIds, selMB } = getSelectedCleanerInfo();
       const btn = document.getElementById('cln-run');
       if (btn) {
-        btn.disabled = state.busy || selIds.length === 0;
+        btn.disabled = isTaskBusy('cleaner') || selIds.length === 0;
         btn.textContent = state.dryRun ? `Preview (${fmtMB(selMB)})` : `Clean Selected (${fmtMB(selMB)})`;
       }
     };
@@ -909,12 +1015,13 @@ function renderCleaner() {
         <select class="select" id="cln-drive">
           ${drives.map((d) => `<option value="${esc(d.letter)}" ${d.letter === state.selectedDrive ? 'selected' : ''}>${esc(d.letter)} (${fmtBytes(d.totalBytes)})</option>`).join('')}
         </select>
-        <button class="btn-secondary" id="cln-rescan" ${state.busy ? 'disabled' : ''}>Rescan</button>
-        <button class="btn-primary" id="cln-run" ${state.busy || selIds.length === 0 ? 'disabled' : ''}>
+        <button class="btn-secondary" id="cln-rescan" ${isTaskBusy('cleaner') ? 'disabled' : ''}>${state.scanResults.size === 0 ? 'Scan Drive' : 'Rescan'}</button>
+        <button class="btn-primary" id="cln-run" ${isTaskBusy('cleaner') || selIds.length === 0 ? 'disabled' : ''}>
           ${state.dryRun ? `Preview (${fmtMB(selMB)})` : `Clean Selected (${fmtMB(selMB)})`}
         </button>
       </div>
     </div>
+    ${renderTaskBarHtml('cleaner')}
 
     <div class="bento">
       <div class="card span-4">
@@ -1031,15 +1138,18 @@ function renderLargeFiles() {
       </div>
       <div class="head-actions">
         ${[100, 500, 1024].map((mb) => `<button class="btn-secondary ${state.largeMinMB === mb ? 'active' : ''}" data-minmb="${mb}">>${mb >= 1024 ? '1 GB' : mb + ' MB'}</button>`).join('')}
-        <button class="btn-primary" id="lf-scan" ${state.busy ? 'disabled' : ''}>Scan ${esc(state.selectedDrive)}</button>
+        <button class="btn-primary" id="lf-scan" ${isTaskBusy('largefiles') ? 'disabled' : ''}>Scan ${esc(state.selectedDrive)}</button>
       </div>
     </div>
+    ${renderTaskBarHtml('largefiles')}
     <div class="table-wrap">
       <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th>File</th><th>Ext</th><th style="text-align:right;">Size</th><th style="text-align:right;">Actions</th></tr></thead>
           <tbody>
-            ${state.largeFiles.length === 0 ? `<tr><td colspan="4" class="muted" style="text-align:center;padding:28px;">Click Scan to inspect the volume for large files.</td></tr>` : state.largeFiles.map((f) => `
+            ${state.largeFiles.length === 0
+              ? (isTaskBusy('largefiles') ? skeletonTableRows(4, 5) : `<tr><td colspan="4" class="muted" style="text-align:center;padding:28px;">Click Scan to inspect the volume for large files.</td></tr>`)
+              : state.largeFiles.map((f) => `
               <tr>
                 <td><div class="list-row-title">${esc(f.name)}</div><div class="list-row-sub mono">${esc(f.path)}</div></td>
                 <td><span class="badge badge-neutral">${esc(f.extension)}</span></td>
@@ -1058,11 +1168,12 @@ function renderLargeFiles() {
     b.onclick = () => { state.largeMinMB = Number(b.dataset.minmb); renderLargeFiles(); };
   });
   document.getElementById('lf-scan').onclick = async () => {
-    hubShow(`Scanning ${state.selectedDrive} for large files`, `Threshold >${state.largeMinMB} MB`, 40);
+    taskStart('largefiles', `Scanning ${state.selectedDrive} for large files`, `Walking volume (threshold >${state.largeMinMB} MB)...`, null);
+    renderLargeFiles();
     const data = await apiGet(`/api/largefiles?drive=${encodeURIComponent(state.selectedDrive)}&minSizeMB=${state.largeMinMB}&top=200`);
     state.largeFiles = data.files || [];
     state.largeSummary = `Found ${state.largeFiles.length} file(s) across ${data.scannedDirs || 0} folders (${data.scannedFiles || 0} files scanned).`;
-    hubDone('Large-file scan complete', `${state.largeFiles.length} found`);
+    taskDone('largefiles', 'Large-file scan complete', `${state.largeFiles.length} found`);
     renderLargeFiles();
   };
   root.querySelectorAll('[data-reveal]').forEach((b) => {
@@ -1094,9 +1205,10 @@ function renderDuplicates() {
       </div>
       <div class="head-actions">
         ${copies > 0 ? `<button class="btn-danger" id="dup-del-all">Delete All Copies (${copies})</button>` : ''}
-        <button class="btn-primary" id="dup-scan" ${state.busy ? 'disabled' : ''}>Scan for Duplicates</button>
+        <button class="btn-primary" id="dup-scan" ${isTaskBusy('duplicates') ? 'disabled' : ''}>Scan for Duplicates</button>
       </div>
     </div>
+    ${renderTaskBarHtml('duplicates')}
     <div class="list-stack">
       ${state.duplicates.length === 0 ? `<div class="card muted">No duplicate groups loaded. Two-phase SHA-256 hashing guarantees 100% byte-level certainty.</div>` : state.duplicates.map((g) => `
         <div class="card">
@@ -1111,11 +1223,12 @@ function renderDuplicates() {
     </div>
   `;
   document.getElementById('dup-scan').onclick = async () => {
-    hubShow('Scanning for duplicates', 'Grouping by size & computing SHA-256...', 45);
+    taskStart('duplicates', 'Scanning for duplicates', 'Phase 1: Grouping by size · Phase 2: Parallel SHA-256 hashing...', null);
+    renderDuplicates();
     const data = await apiGet('/api/duplicates');
     state.duplicates = data.groups || [];
     state.dupesSummary = `Found ${state.duplicates.length} duplicate group(s).`;
-    hubDone('Duplicate scan complete', state.dupesSummary);
+    taskDone('duplicates', 'Duplicate scan complete', state.dupesSummary);
     renderDuplicates();
   };
   const delBtn = document.getElementById('dup-del-all');
@@ -1212,12 +1325,13 @@ function renderDebloat() {
         <button class="btn-secondary" id="db-clear">Clear</button>
         <label class="checkbox-label" title="Show .reg filenames and AppX package IDs"><input type="checkbox" id="db-tech" ${state.showDebloatTech ? 'checked' : ''}/> Tech IDs</label>
         <label class="checkbox-label" title="Simulate changes without modifying Windows"><input type="checkbox" id="db-dry" ${state.debloatDryRun ? 'checked' : ''}/> Preview</label>
-        ${fCount > 0 ? `<button class="btn-secondary" id="db-undo" ${state.busy ? 'disabled' : ''}>Undo (${fCount})</button>` : ''}
-        <button class="btn-primary" id="db-run" ${state.busy || (fCount + aCount === 0) ? 'disabled' : ''}>
+        ${fCount > 0 ? `<button class="btn-secondary" id="db-undo" ${isTaskBusy('debloat') ? 'disabled' : ''}>Undo (${fCount})</button>` : ''}
+        <button class="btn-primary" id="db-run" ${isTaskBusy('debloat') || (fCount + aCount === 0) ? 'disabled' : ''}>
           ${state.debloatDryRun ? `Preview (${fCount + aCount})` : `Apply (${fCount + aCount})`}
         </button>
       </div>
     </div>
+    ${renderTaskBarHtml('debloat')}
 
     ${state.debloatLog.length > 0 ? `
       <div class="card" style="margin-bottom:14px;">
@@ -1380,9 +1494,10 @@ function renderUninstall() {
           <option value="date_desc" ${state.uninstallSort === 'date_desc' ? 'selected' : ''}>Newest Install</option>
         </select>
         <button class="btn-secondary" id="un-leftovers">Scan Leftovers</button>
-        <button class="btn-primary" id="un-refresh">Refresh</button>
+        <button class="btn-primary" id="un-refresh" ${isTaskBusy('uninstall') ? 'disabled' : ''}>Refresh</button>
       </div>
     </div>
+    ${renderTaskBarHtml('uninstall')}
 
     ${state.leftovers.length > 0 ? `
       <div class="card" style="margin-bottom:14px;">
@@ -1528,9 +1643,10 @@ function renderRestore() {
       </div>
       <div class="head-actions">
         <button class="btn-secondary" id="rs-startup">Restore All Parked Startup</button>
-        <button class="btn-primary" id="rs-create">Create Restore Point</button>
+        <button class="btn-primary" id="rs-create" ${isTaskBusy('restore') ? 'disabled' : ''}>Create Restore Point</button>
       </div>
     </div>
+    ${renderTaskBarHtml('restore')}
 
     <div class="card">
       <div class="card-header"><span class="card-title">Restore Point Log</span></div>
@@ -1544,10 +1660,11 @@ function renderRestore() {
     </div>
   `;
   document.getElementById('rs-create').onclick = async () => {
-    hubShow('Creating Windows System Restore Point', 'Calling SRSetRestorePointW...', 50);
+    taskStart('restore', 'Creating Windows System Restore Point', 'Calling native SRSetRestorePointW...', null);
+    renderRestore();
     const rp = await apiPost('/api/restore/create');
     state.restoreMsg = rp.note || '';
-    hubDone(rp.succeeded ? 'Restore point created' : 'Restore point failed', rp.note);
+    taskDone('restore', rp.succeeded ? 'Restore point created' : 'Restore point failed', rp.note, !rp.succeeded);
     showToast(rp.note || 'Done', rp.succeeded ? 'emerald' : 'amber');
     loadRestore();
   };
@@ -1572,7 +1689,11 @@ function renderSettings() {
         <h1 class="page-title">Settings</h1>
         <p class="page-sub">${esc(state.settingsMsg || 'Preferences persist to %APPDATA%\\OmniClean\\settings.json')}</p>
       </div>
+      <div class="head-actions">
+        <button class="btn-secondary" id="set-check-upd" ${isTaskBusy('update') ? 'disabled' : ''}>Check for Updates</button>
+      </div>
     </div>
+    ${renderTaskBarHtml('update')}
     <div class="bento">
       <div class="card span-6">
         <div class="card-header"><span class="card-title">Safety &amp; Behavior</span></div>
@@ -1629,9 +1750,74 @@ function renderSettings() {
     showToast(state.settingsMsg, res.success ? 'emerald' : 'rose');
     renderSettings();
   };
+  document.getElementById('set-check-upd').onclick = () => checkUpdates(true);
 }
 
-// ---- Boot ----
+// ---- Automatic Update Checker (runs silently on every launch) ----
+async function checkUpdates(manual = false) {
+  state.updateStatus = 'Checking GitHub Releases...';
+  if (manual && state.tab === 'settings') renderSettings();
+  try {
+    const info = await apiGet('/api/update/check');
+    if (info.error) {
+      state.updateStatus = manual ? `Update check failed: ${info.error}` : 'Offline (will retry next launch)';
+      if (manual) showToast(state.updateStatus, 'amber');
+      if (state.tab === 'settings') renderSettings();
+      return;
+    }
+    state.updateInfo = info;
+    if (info.updateAvailable) {
+      state.updateStatus = `Version v${info.latestVersion} is ready to install.`;
+      const sbBtn = document.getElementById('sb-update-btn');
+      const sbLbl = document.getElementById('sb-update-label');
+      if (sbBtn && sbLbl) {
+        sbLbl.textContent = `Update to v${info.latestVersion}`;
+        sbBtn.classList.remove('hidden');
+        sbBtn.onclick = () => promptAndInstallUpdate();
+      }
+      promptAndInstallUpdate();
+    } else {
+      state.updateStatus = `You are on the latest version (v${info.currentVersion}).`;
+      if (manual) showToast(state.updateStatus, 'emerald');
+    }
+    if (state.tab === 'settings') renderSettings();
+  } catch {
+    state.updateStatus = 'Could not reach GitHub Releases.';
+    if (manual) showToast(state.updateStatus, 'amber');
+  }
+}
+
+async function promptAndInstallUpdate() {
+  const info = state.updateInfo;
+  if (!info || !info.updateAvailable) return;
+  const notes = info.releaseNotes ? `\n\nWhat's new:\n${info.releaseNotes.slice(0, 380)}` : '';
+  const ok = await confirmModal(
+    `Update Available — OmniClean v${info.latestVersion}`,
+    `A newer version of OmniClean is available (current: v${info.currentVersion} → latest: v${info.latestVersion}).${notes}\n\nDownload, verify SHA-256, and restart into v${info.latestVersion} now?`,
+    'Update Now',
+    false
+  );
+  if (!ok) return;
+
+  taskStart('update', `Downloading OmniClean v${info.latestVersion}`, 'Fetching release binary & verifying SHA-256...', null);
+  try {
+    const res = await apiPost('/api/update/install', info);
+    if (res.success) {
+      taskDone('update', `Updated to v${info.latestVersion}`, 'Restarting OmniClean...');
+      showToast(`Updated to v${info.latestVersion} — restarting...`, 'emerald');
+      setTimeout(() => sendIpc('close'), 900);
+    } else {
+      taskDone('update', 'Update failed', res.error || 'Unknown error', true);
+      showToast(res.error || 'Update failed', 'rose');
+    }
+  } catch (e) {
+    taskDone('update', 'Update failed', String(e), true);
+    showToast('Update download failed', 'rose');
+  }
+}
+
+// ---- Boot (Auto-scan OFF — ONLY auto-check for updates on launch) ----
 pollVitals();
-initTaxonomyAndScan();
+initMetadataOnly();
 setInterval(pollVitals, 2000);
+setTimeout(() => checkUpdates(false), 1800);

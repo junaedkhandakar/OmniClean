@@ -1,5 +1,6 @@
 # Build artifacts
 /target/
+/dist/
 *.WebView2/
 *.obj
 *.pdb
@@ -29,9 +30,9 @@ taxonomy-validation.log
 vlc-help.txt
 
 # Local demo video & agent tooling
-video/
-captures/
-assets/
+/video/
+/captures/
+/assets/
 .agents/
 .puku/
 skills-lock.json

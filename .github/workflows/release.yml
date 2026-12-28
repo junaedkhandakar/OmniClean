@@ -8,16 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release Tag Version (e.g. v3.1.0)'
+        description: 'Release Tag Version (e.g. v3.1.1)'
         required: true
-        default: 'v3.1.0'
+        default: 'v3.1.1'
 
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Build & Release Rust Executable
+    name: Build & Release Portable + Setup Installer
     runs-on: windows-latest
 
     steps:
@@ -26,6 +26,19 @@ jobs:
 
       - name: Setup Rust Toolchain
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Determine Release Tag
+        id: release_info
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ github.event.inputs.release_tag }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          $ver = $tag.TrimStart('v', 'V')
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "ver=$ver" >> $env:GITHUB_OUTPUT
 
       - name: Build OmniClean.exe
         shell: pwsh
@@ -37,37 +50,46 @@ jobs:
           }
           Get-Item OmniClean.exe | Select-Object Name, Length, LastWriteTime
 
+      - name: Build Windows Setup Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.release_info.outputs.ver }}"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { $iscc = "iscc.exe" }
+          & $iscc "/DAppVersion=$ver" "installer\OmniClean.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed." }
+          Get-ChildItem dist\*.exe | Select-Object Name, Length
+
       - name: Generate SHA256 Checksums
         shell: pwsh
         run: |
-          $hash = (Get-FileHash OmniClean.exe -Algorithm SHA256).Hash.ToLower()
-          Set-Content -Path SHA256SUMS.txt -Value "$hash *OmniClean.exe" -Encoding ascii
+          $lines = @()
+          $exeHash = (Get-FileHash OmniClean.exe -Algorithm SHA256).Hash.ToLower()
+          $lines += "$exeHash *OmniClean.exe"
+          foreach ($f in Get-ChildItem dist\OmniClean-Setup-*.exe) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            $lines += "$h *$($f.Name)"
+          }
+          Set-Content -Path SHA256SUMS.txt -Value ($lines -join "`r`n") -Encoding ascii
           Get-Content SHA256SUMS.txt
 
-      - name: Upload Artifact
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OmniClean-Windows-Binary
-          path: OmniClean.exe
+          name: OmniClean-Windows-Release
+          path: |
+            OmniClean.exe
+            dist/OmniClean-Setup-*.exe
+            SHA256SUMS.txt
 
-      - name: Determine Release Tag
-        id: release_info
-        shell: pwsh
-        run: |
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $tag = "${{ github.event.inputs.release_tag }}"
-          } else {
-            $tag = "${{ github.ref_name }}"
-          }
-          echo "tag=$tag" >> $env:GITHUB_OUTPUT
-
-      - name: Create GitHub Release & Upload Asset
+      - name: Create GitHub Release & Upload Assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_info.outputs.tag }}
           name: OmniClean ${{ steps.release_info.outputs.tag }}
           files: |
             OmniClean.exe
+            dist/OmniClean-Setup-*.exe
             SHA256SUMS.txt
           draft: false
           prerelease: false

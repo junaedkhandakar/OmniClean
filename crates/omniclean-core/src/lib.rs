@@ -9,11 +9,12 @@ pub mod settings;
 pub mod taxonomy;
 pub mod telemetry;
 pub mod uninstall;
+pub mod updater;
 
 use std::path::PathBuf;
 
-pub const APP_VERSION: &str = "3.1.0";
-pub const APP_VERSION_TAG: &str = "v3.1.0";
+pub const APP_VERSION: &str = "3.1.1";
+pub const APP_VERSION_TAG: &str = "v3.1.1";
 
 /// Returns `%APPDATA%\OmniClean` (falling back to `.` if unset).
 pub fn appdata_dir() -> PathBuf {

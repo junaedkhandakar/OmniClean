@@ -13,9 +13,15 @@ use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
-    window::WindowBuilder,
+    window::{Icon, WindowBuilder},
 };
 use wry::WebViewBuilder;
+
+const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon64.rgba");
+
+fn load_window_icon() -> Option<Icon> {
+    Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok()
+}
 
 #[derive(Debug)]
 enum UserEvent {
@@ -74,6 +80,7 @@ impl Drop for SingleInstanceGuard {
 
 fn main() -> ExitCode {
     install_crash_hook();
+    omniclean_core::updater::cleanup_old_update_binary();
 
     let args: Vec<String> = std::env::args().skip(1).collect();
 
@@ -174,6 +181,7 @@ fn main() -> ExitCode {
 
     let window = match WindowBuilder::new()
         .with_title(format!("OmniClean {}", omniclean_core::APP_VERSION_TAG))
+        .with_window_icon(load_window_icon())
         .with_inner_size(LogicalSize::new(1240.0, 800.0))
         .with_min_inner_size(LogicalSize::new(960.0, 640.0))
         .with_decorations(false)

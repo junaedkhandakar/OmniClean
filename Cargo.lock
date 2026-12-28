@@ -1680,7 +1680,7 @@ dependencies = [
 
 [[package]]
 name = "omniclean-app"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "chrono",
  "omniclean-core",
@@ -1697,7 +1697,7 @@ dependencies = [
 
 [[package]]
 name = "omniclean-core"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "chrono",
  "hex",
@@ -1715,7 +1715,7 @@ dependencies = [
 
 [[package]]
 name = "omniclean-web"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "axum",
  "bytes",
