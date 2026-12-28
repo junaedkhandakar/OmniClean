@@ -15,7 +15,7 @@ use tao::{
     event_loop::{ControlFlow, EventLoopBuilder},
     window::{Icon, WindowBuilder},
 };
-use wry::WebViewBuilder;
+use wry::{WebContext, WebViewBuilder};
 
 const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon64.rgba");
 
@@ -29,6 +29,80 @@ enum UserEvent {
     ToggleMaximize,
     Close,
     DragWindow,
+}
+
+fn webview_data_dir() -> std::path::PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(omniclean_core::appdata_dir);
+    let dir = base.join("OmniClean").join("WebView2");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+fn report_fatal_error(title: &str, detail: &str) {
+    let dir = logs_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let stamp = Local::now().format("%Y%m%d-%H%M%S");
+    let path = dir.join(format!("startup-error-{stamp}.log"));
+    let _ = std::fs::write(
+        &path,
+        format!(
+            "OmniClean v{} Startup Error\nTimestamp: {}\n{}: {}\n",
+            omniclean_core::APP_VERSION,
+            Local::now().to_rfc3339(),
+            title,
+            detail
+        ),
+    );
+    #[cfg(target_os = "windows")]
+    {
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+        use windows::core::PCWSTR;
+        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let to_wide = |s: &str| -> Vec<u16> {
+            OsStr::new(s)
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        };
+        let w_title = to_wide(&format!("OmniClean — {title}"));
+        let w_body = to_wide(&format!(
+            "{detail}\n\nDetails were saved to:\n{}",
+            path.display()
+        ));
+        unsafe {
+            MessageBoxW(
+                None,
+                PCWSTR(w_body.as_ptr()),
+                PCWSTR(w_title.as_ptr()),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn focus_existing_window() {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE,
+    };
+    let title: Vec<u16> = OsStr::new(&format!("OmniClean {}", omniclean_core::APP_VERSION_TAG))
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        if let Ok(hwnd) = FindWindowW(None, PCWSTR(title.as_ptr())) {
+            if !hwnd.0.is_null() {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+                let _ = SetForegroundWindow(hwnd);
+            }
+        }
+    }
 }
 
 fn install_crash_hook() {
@@ -165,13 +239,16 @@ fn main() -> ExitCode {
     #[cfg(target_os = "windows")]
     let _guard = match SingleInstanceGuard::try_acquire() {
         Some(g) => g,
-        None => return ExitCode::SUCCESS,
+        None => {
+            focus_existing_window();
+            return ExitCode::SUCCESS;
+        }
     };
 
     let port = match omniclean_web::spawn_desktop_backend() {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("Failed to start desktop backend: {e}");
+            report_fatal_error("Startup Failed", &format!("Failed to start local backend: {e}"));
             return ExitCode::FAILURE;
         }
     };
@@ -190,7 +267,7 @@ fn main() -> ExitCode {
     {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("Window creation failed: {e}");
+            report_fatal_error("Window Error", &format!("Failed to create application window: {e}"));
             return ExitCode::FAILURE;
         }
     };
@@ -222,7 +299,8 @@ fn main() -> ExitCode {
     }
 
     let url = format!("http://127.0.0.1:{port}/");
-    let _webview = match WebViewBuilder::new()
+    let mut web_context = WebContext::new(Some(webview_data_dir()));
+    let _webview = match WebViewBuilder::with_web_context(&mut web_context)
         .with_transparent(true)
         .with_url(&url)
         .with_ipc_handler(move |req| match req.body().as_str() {
@@ -244,7 +322,12 @@ fn main() -> ExitCode {
     {
         Ok(wv) => wv,
         Err(e) => {
-            eprintln!("WebView2 creation failed: {e}");
+            report_fatal_error(
+                "WebView2 Error",
+                &format!(
+                    "Failed to initialize Microsoft Edge WebView2 Runtime: {e}\n\nPlease ensure WebView2 Runtime is installed."
+                ),
+            );
             return ExitCode::FAILURE;
         }
     };
